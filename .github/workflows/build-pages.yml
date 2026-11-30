@@ -3,6 +3,12 @@ name: Build GitHub Pages
 # Builds the Astro + Starlight documentation site (guides + the API reference generated from the TSDoc)
 # and deploys it to GitHub Pages. Requires Pages to be enabled with "GitHub Actions" as the source
 # (repo Settings -> Pages -> Build and deployment -> Source: GitHub Actions).
+#
+# `build` runs the install and the site build with `contents: read` alone and a checkout that keeps no credentials,
+# and uploads the site as the Pages artifact. `deploy` runs no checkout and no install: it only deploys that artifact,
+# and it is the one job that holds `pages: write` and the OIDC identity Pages authenticates with.
+#
+# Every action is pinned to a full commit SHA, with its version in a comment, and the runner to a fixed image.
 
 on:
   # A release event runs from its tag, which the github-pages environment does not allow to deploy.
@@ -11,6 +17,9 @@ on:
     types: [published]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: pages
   cancel-in-progress: false
@@ -18,7 +27,7 @@ concurrency:
 jobs:
   dispatch-from-main:
     if: github.event_name == 'release'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       actions: write
     steps:
@@ -27,22 +36,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run build-pages.yml --repo "$GITHUB_REPOSITORY" --ref main
 
-  build-and-deploy:
+  build:
     if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
-      id-token: write
-      pages: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -54,7 +60,7 @@ jobs:
       # keyed by the sources that determine them. On a hit the generator's own cache-hash skips regeneration
       # and the OG content-hash manifest reuses unchanged cards; restore-keys give a warm partial cache.
       - name: Restore generated docs cache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             docs/src/content/docs/api
@@ -68,10 +74,21 @@ jobs:
         run: npm run docs:build
 
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v5
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: docs/dist
 
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+      pages: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
