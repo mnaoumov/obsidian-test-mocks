@@ -73,4 +73,15 @@ jobs:
           NPM_TAG: ${{ steps.release.outputs.npm-tag }}
         # The `./` prefix is load-bearing: without it npm parses `release-assets/<name>.tgz` as the GitHub
         # shorthand `<owner>/<repo>` and tries to `git ls-remote` it instead of publishing the local file.
-        run: npm publish ./release-assets/*.tgz --tag "$NPM_TAG"
+        # npm refuses to publish a version twice, so a version already on npm is skipped: a re-run, or a dispatch
+        # that only checks this workflow, ends green. A failed lookup counts as not published, so `npm publish`
+        # has the last word.
+        run: |
+          for tarball in release-assets/*.tgz; do
+            spec="$(tar -xzOf "$tarball" package/package.json | node --print 'const { name, version } = JSON.parse(require("fs").readFileSync(0, "utf8")); name + "@" + version')"
+            if [ -n "$(npm view "$spec" version 2> /dev/null)" ]; then
+              echo "::notice::$spec is already on npm; nothing to publish."
+              continue
+            fi
+            npm publish "./$tarball" --tag "$NPM_TAG"
+          done
