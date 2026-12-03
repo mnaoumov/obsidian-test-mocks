@@ -386,7 +386,6 @@ function getImportXConfigs(): Linter.Config[] {
         'import-x/consistent-type-specifier-style': 'error',
         'import-x/extensions': ['error', 'ignorePackages'],
         'import-x/first': 'error',
-        'import-x/imports-first': 'error',
         'import-x/newline-after-import': 'error',
         'import-x/no-absolute-path': 'error',
         'import-x/no-amd': 'error',
