@@ -93,6 +93,35 @@ describe('strictProxy', () => {
     expect(first).toBe(second);
   });
 
+  it('should read the current value of a getter that returns different plain objects', () => {
+    const FIRST = { value: 1 };
+    const SECOND = { value: 2 };
+    let nested = FIRST;
+    const mock = strictProxy<MockTarget>({
+      get nested(): Partial<Nested> {
+        return nested;
+      }
+    });
+    const firstProxy = mock.nested;
+    expect(firstProxy.value).toBe(1);
+
+    nested = SECOND;
+    expect(mock.nested.value).toBe(2);
+
+    nested = FIRST;
+    expect(mock.nested).toBe(firstProxy);
+    expect(() => mock.nested.deep).toThrow('Property "deep" is not mocked');
+  });
+
+  it('should read the current value of a reassigned property', () => {
+    const partial: Record<string, Partial<Nested>> = { nested: { value: 1 } };
+    const mock = strictProxy<MockTarget>(partial);
+    expect(mock.nested.value).toBe(1);
+
+    partial['nested'] = { value: 2 };
+    expect(mock.nested.value).toBe(2);
+  });
+
   it('should pass through functions without proxying', () => {
     const $function = vi.fn().mockReturnValue('result');
     const mock = strictProxy<MockTarget>({ run: $function });
