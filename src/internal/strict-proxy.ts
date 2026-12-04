@@ -134,24 +134,26 @@ function wrapProxy<T>(value: unknown, mockClass?: MockClassRef): T {
   const isClass = !isPlainObject(value);
   const className = mockClass?.name ?? (isClass ? value.constructor.name : '');
   const mockPrototype = mockClass ? ensureGenericObject(mockClass.prototype) : null;
-  const proxiedChildren = isClass ? null : new Map<string | symbol>();
+  // Keyed by the value rather than by the property, so a getter or a reassigned property never reads stale.
+  const proxiedChildren = isClass ? null : new WeakMap<object, unknown>();
 
   return new Proxy(value, {
     get(target, property, receiver): unknown {
       // 1. Own properties and prototype chain of the original object
       // eslint-disable-next-line unicorn/no-computed-property-existence-check -- `in` walks the PROTOTYPE CHAIN, which is the point here; `Object.hasOwn` only sees own properties and would change what this checks.
       if (property in target) {
-        if (proxiedChildren?.has(property)) {
-          return proxiedChildren.get(property);
+        const $value: unknown = Reflect.get(target, property, receiver);
+        if (!proxiedChildren || !isPlainObject($value)) {
+          return $value;
         }
 
-        const $value: unknown = Reflect.get(target, property, receiver);
-        if (proxiedChildren && isPlainObject($value)) {
-          const result = wrapProxy<unknown>($value);
-          proxiedChildren.set(property, result);
-          return result;
+        if (proxiedChildren.has($value)) {
+          return proxiedChildren.get($value);
         }
-        return $value;
+
+        const result = wrapProxy<unknown>($value);
+        proxiedChildren.set($value, result);
+        return result;
       }
 
       // 2. Mock prototype chain (for __ methods on fromOriginalType)
