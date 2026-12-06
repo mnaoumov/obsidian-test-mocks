@@ -3,10 +3,14 @@ import type { MetadataCache as MetadataCacheOriginal } from 'obsidian';
 import {
   describe,
   expect,
-  it
+  it,
+  vi
 } from 'vitest';
 
-import { noopAsync } from '../internal/noop.ts';
+import {
+  noop,
+  noopAsync
+} from '../internal/noop.ts';
 import { ensureNonNullable } from '../internal/type-guards.ts';
 import { App } from './App.ts';
 import { MetadataCache } from './MetadataCache.ts';
@@ -625,6 +629,86 @@ homepage: "[[Fm]]"
       const cache = await app.metadataCache.computeMetadataAsync(arrayBuffer);
 
       expect(cache.headings?.[0]?.heading).toBe('Heading');
+    });
+  });
+
+  describe('onCleanCache', () => {
+    it('should call back at once while the cache is clean', () => {
+      const app = App.createConfigured__();
+      const calls: string[] = [];
+      expect(app.metadataCache.isCacheClean()).toBe(true);
+      app.metadataCache.onCleanCache(() => {
+        calls.push('a');
+      });
+      expect(calls).toEqual(['a']);
+      expect(app.metadataCache.onCleanCacheCallbacks).toEqual([]);
+    });
+
+    it('should hold callbacks while a task is in progress and release them on finished', () => {
+      const app = App.createConfigured__();
+      const calls: string[] = [];
+      app.metadataCache.inProgressTaskCount = 1;
+      expect(app.metadataCache.isCacheClean()).toBe(false);
+      app.metadataCache.onCleanCache(() => {
+        calls.push('a');
+      });
+      app.metadataCache.onCleanCache(() => {
+        calls.push('b');
+      });
+      app.metadataCache.trigger('finished');
+      expect(calls).toEqual([]);
+      app.metadataCache.inProgressTaskCount = 0;
+      app.metadataCache.trigger('finished');
+      expect(calls).toEqual(['a', 'b']);
+      expect(app.metadataCache.onCleanCacheCallbacks).toEqual([]);
+    });
+
+    it('should release held callbacks on resolved', () => {
+      const app = App.createConfigured__();
+      const calls: string[] = [];
+      app.metadataCache.inProgressTaskCount = 1;
+      app.metadataCache.onCleanCache(() => {
+        calls.push('a');
+      });
+      app.metadataCache.inProgressTaskCount = 0;
+      app.metadataCache.trigger('resolved');
+      expect(calls).toEqual(['a']);
+    });
+
+    it('should log a throwing callback and still run the next one', () => {
+      const app = App.createConfigured__();
+      const calls: string[] = [];
+      const error = new Error('boom');
+      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(noop);
+      app.metadataCache.inProgressTaskCount = 1;
+      app.metadataCache.onCleanCache(() => {
+        throw error;
+      });
+      app.metadataCache.onCleanCache(() => {
+        calls.push('b');
+      });
+      app.metadataCache.inProgressTaskCount = 0;
+      app.metadataCache.checkCleanCache();
+      expect(consoleErrorSpy).toHaveBeenCalledWith(error);
+      expect(calls).toEqual(['b']);
+      consoleErrorSpy.mockRestore();
+    });
+
+    it('should stop releasing when a callback makes the cache dirty again', () => {
+      const app = App.createConfigured__();
+      const calls: string[] = [];
+      app.metadataCache.inProgressTaskCount = 1;
+      app.metadataCache.onCleanCache(() => {
+        calls.push('a');
+        app.metadataCache.inProgressTaskCount = 1;
+      });
+      app.metadataCache.onCleanCache(() => {
+        calls.push('b');
+      });
+      app.metadataCache.inProgressTaskCount = 0;
+      app.metadataCache.checkCleanCache();
+      expect(calls).toEqual(['a']);
+      expect(app.metadataCache.onCleanCacheCallbacks).toHaveLength(1);
     });
   });
 });

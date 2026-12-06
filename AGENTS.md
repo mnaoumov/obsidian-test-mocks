@@ -347,6 +347,13 @@ real-bridge pattern) are now closed. A few affordances worth knowing:
   as `(file, content, cache)`, the shape real Obsidian emits. It therefore needs a file to already
   exist at `path` and throws a `TypeError` if none does; to seed a cache with no event at all, write
   into `cache__` directly.
+- **`MetadataCache.onCleanCache` calls back at once, and a test can hold it** (2026-12-06, `onCleanCache` /
+  `checkCleanCache` / `isCacheClean` in Obsidian 1.15.x's `app.js`). It is what `@mnaoumov/obsidian-lib`'s
+  `ensureMetadataCacheReady` awaits, so a consumer no longer needs a local stub. The mock indexes synchronously, so
+  `isCacheClean()` is just `inProgressTaskCount === 0` (Obsidian also waits on its link resolver queue, which the mock
+  does not have). To cover an unload before the cache is ready, raise `inProgressTaskCount`: callbacks queue in
+  `onCleanCacheCallbacks` until it is `0` again and `finished` or `resolved` fires (or `checkCleanCache()` is called),
+  which runs them first in first out, logging one that throws, as Obsidian does.
 - **`Vault.getAvailablePath` de-duplicates**, folder renames cascade to descendants, and
   `createFolder('a/b')` creates/links intermediate ancestors.
 - **The vault refuses what Obsidian refuses** (2026-09-17, measured on a real Obsidian 1.14.2): `create` /
