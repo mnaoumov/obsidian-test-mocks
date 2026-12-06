@@ -1247,7 +1247,7 @@ real-bridge pattern) are now closed. A few affordances worth knowing:
   test that forgot the spy silently exercise only the no-modifier path while looking green. Both now
   mirror the real implementation: `Mod` resolves to `metaKey` when `Platform.isMacOS` (flip that mock
   to exercise macOS) and `ctrlKey` otherwise; `isModEvent` returns `'tab'` for a middle click, `false`
-  without `Mod`, `'tab'` for `Mod`, `'split'` for `Mod`+`Alt`, and `'window'` for `Mod`+`Alt`+`Shift`.
+  without `Mod`, `'tab'` for `Mod`, `'split'` for `Mod+Alt`, and `'window'` for `Mod+Alt+Shift`.
 
 - **Value-typed global augmentations are properties, not methods** — `el.doc`, `el.win`,
   `el.constructorWin`, `el.innerWidth` and `el.innerHeight` are read as values (`el.doc.body`),
