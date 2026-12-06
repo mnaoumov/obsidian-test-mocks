@@ -34,6 +34,10 @@ import { TFile as TFileClass } from './TFile.ts';
  * It indexes Markdown files synchronously whenever the vault fires `create` or `modify`: the content is parsed by
  * the mock's own Markdown parser, the link graph is rebuilt for that file and `changed` is triggered. It fires no
  * `deleted`, `resolve` or `resolved` events, and does not react to renames or deletions.
+ *
+ * Because indexing is synchronous, the cache is always clean, so {@link MetadataCache.onCleanCache} calls back at once.
+ * To hold it, the way a still-indexing Obsidian would, raise {@link MetadataCache.inProgressTaskCount}; lower it again
+ * and trigger `finished` (or call {@link MetadataCache.checkCleanCache}) to release the queued callbacks.
  */
 export class MetadataCache extends Events {
   /**
@@ -53,9 +57,21 @@ export class MetadataCache extends Events {
   public fileCache: Record<string, FileCacheEntry> = {};
 
   /**
+   * The number of indexing tasks in progress. The mock indexes synchronously, so it stays `0` unless a test raises it
+   * to hold {@link MetadataCache.onCleanCache} callbacks, as a still-indexing Obsidian would.
+   */
+  public inProgressTaskCount = 0;
+
+  /**
    * The parsed metadata keyed by content hash, so files with identical content share one entry.
    */
   public metadataCache: Record<string, CachedMetadataOriginal> = {};
+
+  /**
+   * The callbacks {@link MetadataCache.onCleanCache} queued while the cache was not clean, run in order by
+   * {@link MetadataCache.checkCleanCache}.
+   */
+  public onCleanCacheCallbacks: (() => void)[] = [];
 
   /**
    * The resolved links: maps each source file path to the destination file paths it links to, with link counts.
@@ -82,6 +98,13 @@ export class MetadataCache extends Events {
     });
     vault.on('modify', (...data: unknown[]) => {
       this.parseFileMetadata(data[0]);
+    });
+    // Obsidian re-checks the queued clean-cache callbacks whenever indexing finishes or links resolve.
+    this.on('finished', () => {
+      this.checkCleanCache();
+    });
+    this.on('resolved', () => {
+      this.checkCleanCache();
     });
     const self = strictProxy(this);
     self.constructor2__(app, vault);
@@ -117,6 +140,21 @@ export class MetadataCache extends Events {
    */
   public asOriginalType2__(): MetadataCacheOriginal {
     return strictProxy<MetadataCacheOriginal>(this);
+  }
+
+  /**
+   * Runs the queued {@link MetadataCache.onCleanCache} callbacks, first in first out, for as long as the cache stays
+   * clean. As in Obsidian, a callback that throws is logged and the next one still runs.
+   */
+  public checkCleanCache(): void {
+    while (this.onCleanCacheCallbacks.length > 0 && this.isCacheClean()) {
+      const callback = this.onCleanCacheCallbacks.shift();
+      try {
+        callback?.();
+      } catch (error) {
+        console.error(error);
+      }
+    }
   }
 
   /**
@@ -245,6 +283,18 @@ export class MetadataCache extends Events {
   }
 
   /**
+   * Checks whether no indexing task is in progress.
+   *
+   * Obsidian also waits for its link resolver queue to drain; the mock resolves links synchronously, so only
+   * {@link MetadataCache.inProgressTaskCount} decides.
+   *
+   * @returns Whether the cache is clean.
+   */
+  public isCacheClean(): boolean {
+    return this.inProgressTaskCount === 0;
+  }
+
+  /**
    * Checks whether a file can be a link target at all — the per-file test Obsidian's own `getLinkSuggestions` walk
    * applies.
    *
@@ -284,6 +334,21 @@ export class MetadataCache extends Events {
       if (iterateRefs(references ?? [], callback)) {
         return;
       }
+    }
+  }
+
+  /**
+   * Calls back once the cache is clean: at once when it already is, which is always the case unless a test raised
+   * {@link MetadataCache.inProgressTaskCount}, and otherwise from {@link MetadataCache.checkCleanCache}. This is what
+   * `@mnaoumov/obsidian-lib`'s `ensureMetadataCacheReady` awaits.
+   *
+   * @param onCleanCacheCallback - The callback to run when the cache is clean.
+   */
+  public onCleanCache(onCleanCacheCallback: () => void): void {
+    if (this.isCacheClean()) {
+      onCleanCacheCallback();
+    } else {
+      this.onCleanCacheCallbacks.push(onCleanCacheCallback);
     }
   }
 

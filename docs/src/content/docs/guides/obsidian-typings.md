@@ -68,7 +68,7 @@ your Vitest or Jest `setupFiles` — the members work without them.
 | `MarkdownView` | `editMode`, `getEphemeralState`, `getState`, `modes`, `onload`, `setEphemeralState` |
 | `Menu` | `dom`, `items`, `setSectionSubmenu` |
 | `MenuItem` | `checked`, `disabled`, `menu`, `section`, `setSubmenu`, `submenu` |
-| `MetadataCache` | `app`, `computeMetadataAsync`, `fileCache`, `isSupportedFile`, `iterateRefsForFile`, `metadataCache` |
+| `MetadataCache` | `app`, `checkCleanCache`, `computeMetadataAsync`, `fileCache`, `inProgressTaskCount`, `isCacheClean`, `isSupportedFile`, `iterateRefsForFile`, `metadataCache`, `onCleanCache`, `onCleanCacheCallbacks` |
 | `Modal` | `bgEl`, `headerEl` |
 | `ObjectValue` | `data`, `getInsensitive`, `lazyEvaluator`, `valuesRaw` |
 | `PopoverSuggest` | `isOpen` |
