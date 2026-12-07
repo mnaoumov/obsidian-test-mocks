@@ -107,6 +107,7 @@
     "build:generate:typings-surface": "jiti scripts/build-generate-typings-surface.ts",
     "build:lib": "jiti scripts/build-lib.ts",
     "build:types": "jiti scripts/build-types.ts",
+    "check:dependencies": "jiti scripts/check-dependencies.ts",
     "commit": "jiti scripts/commit.ts",
     "docs:build": "jiti scripts/docs-build.ts",
     "docs:dev": "jiti scripts/docs-dev.ts",
@@ -135,7 +136,7 @@
     "type-fest": "$type-fest",
     "typescript": "$typescript",
     "glob": "14.0.6",
-    "minimatch": "11.0.9"
+    "minimatch": "11.0.10"
   },
   "dependencies": {
     "turndown": "^7.2.5",
@@ -153,7 +154,7 @@
     "@eslint/config-helpers": "^0.7.0",
     "@eslint/js": "^10.0.1",
     "@jest/globals": "^30.5.2",
-    "@mnaoumov/typescript-dev-toolkit": "^13.0.0",
+    "@mnaoumov/typescript-dev-toolkit": "^13.2.0",
     "@mnaoumov/typescript-lib": "^4.1.0",
     "@resvg/resvg-js": "^2.6.2",
     "@stylistic/eslint-plugin": "^6.0.1",
@@ -216,5 +217,11 @@
     "vitest": {
       "optional": true
     }
+  },
+  "allowScripts": {
+    "@parcel/watcher": false,
+    "dprint": false,
+    "esbuild": false,
+    "unrs-resolver": false
   }
 }
