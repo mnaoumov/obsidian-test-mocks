@@ -22,6 +22,7 @@ Filing from the CLI or the API (`gh issue create --body`, or an AI agent filing 
 - `npm run lint:md` — lint markdown files
 - `npm run lint:md:fix` — auto-fix markdown lint issues
 - `npm run spellcheck` — spell check with cspell
+- `npm run check:dependencies` — fail on an `npm audit` advisory or an `npm ci` warning (blocked install scripts, peer overrides); the release preflight runs it first, and a deliberate exception goes in `dependency-check-exceptions.json` with a reason and an expiry
 - `npm run build` — full build pipeline
 - `npm run build:compile` — TypeScript type-check only
 - `npm run version` — run build (used as npm version hook)
@@ -229,7 +230,7 @@ What stays in `scripts/helpers/` is what no package exports: `npm-pack.ts` (the 
 ## Releasing
 
 `npm run version <major|minor|patch|premajor|preminor|prepatch|prerelease|x.y.z>` (`scripts/version.ts`)
-runs the full check suite, bumps the version, rewrites `CHANGELOG.md`, commits, tags, pushes, and creates
+runs the full check suite (the dependency check first), bumps the version, rewrites `CHANGELOG.md`, commits, tags, pushes, and creates
 the GitHub release with the `npm pack` tarball attached. It stops there.
 
 The npm publish is a SEPARATE, CI-only step: `.github/workflows/publish-npm.yml` reacts to the published

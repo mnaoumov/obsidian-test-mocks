@@ -283,6 +283,7 @@ async function updateVersion(versionUpdateType: string | undefined, options: Upd
   await assertGitInstalled();
   await assertGitRepoClean();
   await assertGitHubCliInstalled();
+  await npmRun('check:dependencies');
   await npmRun('format:check');
   await npmRun('spellcheck');
   await npmRun('lint:md');
