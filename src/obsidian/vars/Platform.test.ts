@@ -70,9 +70,11 @@ describe('Platform', () => {
       const originalInnerHeight = window.innerHeight;
 
       try {
+        // eslint-disable-next-line typescript-dev-toolkit/no-top-level-global -- A DOM property of the environment, resized to show the getter follows it.
         window.innerHeight = originalInnerHeight + 100;
         expect(Platform.mobileDeviceHeight).toBe(originalInnerHeight + 100);
       } finally {
+        // eslint-disable-next-line typescript-dev-toolkit/no-top-level-global -- Restores the DOM property resized above.
         window.innerHeight = originalInnerHeight;
       }
     });
