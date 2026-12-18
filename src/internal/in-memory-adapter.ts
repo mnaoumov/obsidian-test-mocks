@@ -672,7 +672,7 @@ export class InMemoryAdapter implements DataAdapterOriginal {
     let counter = 1;
     while (this.existsSync(trashPath)) {
       counter++;
-      trashPath = `${TRASH_FOLDER}/${baseName} ${counter.toString()}${extension}`;
+      trashPath = `${TRASH_FOLDER}/${baseName} ${String(counter)}${extension}`;
     }
     return trashPath;
   }

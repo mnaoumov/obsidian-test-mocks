@@ -41,7 +41,7 @@ describe('RelativeDateValue', () => {
     it('should render the date relative to now, not in the absolute form', () => {
       const date = new Date(Date.now() - (DAYS_AGO * MILLISECONDS_IN_DAY));
       const value = RelativeDateValue.create2__(date);
-      expect(String(value)).toBe(`${DAYS_AGO.toString()} days ago`);
+      expect(String(value)).toBe(`${String(DAYS_AGO)} days ago`);
       expect(String(value)).toBe(value.relative());
       expect(String(value)).not.toBe(new DateValue(date).toString());
     });
@@ -49,7 +49,7 @@ describe('RelativeDateValue', () => {
     it('should render relative to now for a value without its time too', () => {
       const date = new Date(Date.now() - (DAYS_AGO * MILLISECONDS_IN_DAY));
       const value = RelativeDateValue.create2__(date, false);
-      expect(String(value)).toBe(`${DAYS_AGO.toString()} days ago`);
+      expect(String(value)).toBe(`${String(DAYS_AGO)} days ago`);
     });
   });
 

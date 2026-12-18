@@ -125,7 +125,7 @@ export function sanitizeHtml(html: string): DocumentFragment {
   const parsedDocument = new DOMParser().parseFromString(html || '<!-->', 'text/html');
   const body = parsedDocument.body;
   if (leadingWhitespace) {
-    body.insertBefore(parsedDocument.createTextNode(leadingWhitespace), body.firstChild);
+    body.prepend(parsedDocument.createTextNode(leadingWhitespace));
   }
 
   sanitizeTree(parsedDocument, body);

@@ -19,9 +19,9 @@ import type { TooltipOptions as TooltipOptionsOriginal } from 'obsidian';
  * @param tooltip - The tooltip text.
  * @param options - The tooltip placement and appearance options.
  */
-export function setTooltip(el: HTMLElement, tooltip: string, options?: TooltipOptionsOriginal): void {
+export function setTooltip(el: HTMLElement, tooltip: string, options: TooltipOptionsOriginal = {}): void {
   el.setAttribute('aria-label', tooltip);
-  const { classes, delay, gap, placement } = options ?? {};
+  const { classes, delay, gap, placement } = options;
   if (placement && placement !== 'bottom') {
     el.dataset['tooltipPosition'] = placement;
   }

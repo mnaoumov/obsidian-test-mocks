@@ -379,8 +379,7 @@ export class WorkspaceLeaf extends WorkspaceItem {
    * @param file - The file to open.
    * @param openState - The state, ephemeral state, active flag and link group to open the file with.
    */
-  public async openFile(file: TFile, openState?: OpenViewStateOriginal): Promise<void> {
-    const options = openState ?? {};
+  public async openFile(file: TFile, openState: OpenViewStateOriginal = {}): Promise<void> {
     const view = this.view;
     const type = view instanceof FileView && view.canAcceptExtension(file.extension)
       ? view.getViewType()
@@ -390,16 +389,16 @@ export class WorkspaceLeaf extends WorkspaceItem {
     }
 
     const viewState: ViewStateOriginal = {
-      ...(options.group && { group: options.group }),
-      active: options.active ?? this === this.app__.workspace.activeLeaf,
+      ...(openState.group && { group: openState.group }),
+      active: openState.active ?? this === this.app__.workspace.activeLeaf,
       state: {
-        ...options.state,
+        ...openState.state,
         file: file.path
       },
       type
     };
 
-    await this.setViewState(viewState, options.eState);
+    await this.setViewState(viewState, openState.eState);
   }
 
   /**

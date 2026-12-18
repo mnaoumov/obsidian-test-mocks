@@ -34,7 +34,9 @@ describe('UIEvent.prototype', () => {
 
   it('should report instanceOf for matching constructors', () => {
     const $event = new MouseEvent('click');
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- Tests the mock of a member Obsidian 1.16.0 deprecates but still ships.
     expect($event.instanceOf(MouseEvent)).toBe(true);
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- Tests the mock of a member Obsidian 1.16.0 deprecates but still ships.
     expect($event.instanceOf(KeyboardEvent)).toBe(false);
   });
 

@@ -12,6 +12,9 @@ import { RenderContext } from './RenderContext.ts';
 
 const TEST_NUMBER = 7;
 
+// U+221E INFINITY, which Obsidian renders for either infinity.
+const INFINITY_SIGN = '\u{221E}';
+
 describe('NumberValue', () => {
   it('should carry the number icon', () => {
     expect(new NumberValue().icon).toBe('lucide-binary');
@@ -68,8 +71,8 @@ describe('NumberValue', () => {
       { expected: '42', name: 'a finite number', value: 42 },
       { expected: '-0.5', name: 'a negative fraction', value: -0.5 },
       { expected: 'NaN', name: 'NaN, which Obsidian lets through as text', value: NaN },
-      { expected: '\u{221E}', name: 'positive infinity', value: Infinity },
-      { expected: '\u{221E}', name: 'negative infinity, written unsigned as Obsidian writes it', value: -Infinity }
+      { expected: INFINITY_SIGN, name: 'positive infinity', value: Infinity },
+      { expected: INFINITY_SIGN, name: 'negative infinity, written unsigned as Obsidian writes it', value: -Infinity }
     ])('should render $name as $expected', ({ expected, value }) => {
       const el = createDiv();
       new NumberValue(value).renderTo(el, RenderContext.create__(App.createConfigured__()));

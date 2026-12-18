@@ -39,6 +39,13 @@ const SECOND_BLOCK_LINE = 2;
 const REPLACEMENT_CHARACTER = String.fromCodePoint(0xFF_FD);
 const LAST_CHARACTER = String.fromCodePoint(0x10_FF_FF);
 
+// U+00A0 NO-BREAK SPACE.
+const NO_BREAK_SPACE = '\u{A0}';
+// U+0301 COMBINING ACUTE ACCENT, which follows `e` in an NFD name.
+const COMBINING_ACUTE_ACCENT = '\u{301}';
+// U+00E9 LATIN SMALL LETTER E WITH ACUTE, the NFC form of `e` and the combining accent.
+const E_ACUTE = '\u{E9}';
+
 describe('parseMarkdownContent', () => {
   describe('empty document', () => {
     it('should return empty cache for empty string', () => {
@@ -373,11 +380,11 @@ describe('parseMarkdownContent', () => {
     });
 
     it('should fold a non-breaking space in the target and normalize it, as Obsidian does', () => {
-      const content = '---\nspaced: "[[A\u{A0}B]]"\ncomposed: "[[Cafe\u{301}]]"\n---\nBody';
+      const content = `---\nspaced: "[[A${NO_BREAK_SPACE}B]]"\ncomposed: "[[Cafe${COMBINING_ACUTE_ACCENT}]]"\n---\nBody`;
       const cache = parseMarkdownContent(content);
 
       expect(cache.frontmatterLinks?.[0]?.link).toBe('A B');
-      expect(cache.frontmatterLinks?.[1]?.link).toBe('Caf\u{E9}');
+      expect(cache.frontmatterLinks?.[1]?.link).toBe(`Caf${E_ACUTE}`);
     });
 
     it('should not find a wikilink written inside a longer value', () => {

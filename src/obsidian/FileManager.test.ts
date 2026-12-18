@@ -21,6 +21,9 @@ import { FileManager } from './FileManager.ts';
 import { Notice } from './Notice.ts';
 import { Platform } from './vars/Platform.ts';
 
+// U+00A0 NO-BREAK SPACE, which Obsidian puts between the forbidden characters it lists.
+const NO_BREAK_SPACE = '\u{A0}';
+
 describe('FileManager', () => {
   function createApp(files?: Record<string, string>): App {
     return files ? App.createConfigured__({ files }) : App.createConfigured__();
@@ -88,7 +91,7 @@ describe('FileManager', () => {
     it('should refuse a name holding a character the platform forbids', async () => {
       const app = createApp();
       await expect(app.fileManager.createNewNote({ name: 'a:b' })).rejects.toThrow(
-        'File name cannot contain any of these characters: *\u{A0}"\u{A0}\\\u{A0}/\u{A0}<\u{A0}>\u{A0}:\u{A0}|\u{A0}?'
+        `File name cannot contain any of these characters: ${['*', '"', '\\', '/', '<', '>', ':', '|', '?'].join(NO_BREAK_SPACE)}`
       );
     });
 
@@ -103,7 +106,7 @@ describe('FileManager', () => {
       const app = createApp();
       Platform.isWin = false;
       await expect(app.fileManager.createNewNote({ name: 'a*b.' })).resolves.toHaveProperty('path', 'a*b..md');
-      await expect(app.fileManager.createNewNote({ name: 'a:b' })).rejects.toThrow('File name cannot contain any of these characters: \\\u{A0}/\u{A0}:');
+      await expect(app.fileManager.createNewNote({ name: 'a:b' })).rejects.toThrow(`File name cannot contain any of these characters: ${['\\', '/', ':'].join(NO_BREAK_SPACE)}`);
       Platform.isAndroidApp = true;
       await expect(app.fileManager.createNewNote({ name: 'a*b' })).rejects.toThrow('File name cannot contain');
     });

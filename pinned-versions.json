@@ -32,9 +32,16 @@
     },
     "eslint-plugin-unicorn": {
       "section": "devDependencies",
-      "why": "`scripts/eslint-config.ts` is a hand copy of @mnaoumov/typescript-dev-toolkit's shared ESLint config, compared against it on every sweep (eslint-config-divergences.json), and the toolkit builds that config on eslint-plugin-unicorn ^80 (since toolkit 11; this pin followed it from 76 on 2026-11-11, and from 79 to 80 on 2026-11-26). Floating this copy past the toolkit (to 78 on 2026-10-18, while the toolkit was on 76) added rules the shared config has never seen - `unicorn/no-asterisk-prefix-in-documentation-comments` alone reported 2,456 findings, against the `/** ... */` continuation style every TSDoc block here and in the toolkit uses - plus about 25 findings from other new or tightened rules. Those are decisions for the shared config to make first and this copy to follow, not ones a hand copy should make ahead of it. The check records the toolkit's unicorn range: when it moves past ^80, move this pin with it and take the new rules the way the shared config takes them.",
+      "why": "`scripts/eslint-config.ts` is a hand copy of @mnaoumov/typescript-dev-toolkit's shared ESLint config, compared against it on every sweep (eslint-config-divergences.json), and the toolkit builds that config on eslint-plugin-unicorn ^81 (since toolkit 15; this pin followed it from 76 on 2026-11-11, from 79 to 80 on 2026-11-26, and from 80 to 81.0.2 on 2026-12-18). Floating this copy past the toolkit (to 78 on 2026-10-18, while the toolkit was on 76) added rules the shared config has never seen - `unicorn/no-asterisk-prefix-in-documentation-comments` alone reported 2,456 findings, against the `/** ... */` continuation style every TSDoc block here and in the toolkit uses - plus about 25 findings from other new or tightened rules. Those are decisions for the shared config to make first and this copy to follow, not ones a hand copy should make ahead of it. The check records the toolkit's unicorn range: when it moves past ^81, move this pin with it and take the new rules the way the shared config takes them.",
       "check": "node -e \"process.stdout.write(JSON.parse(require('fs').readFileSync('node_modules/@mnaoumov/typescript-dev-toolkit/package.json','utf8')).dependencies['eslint-plugin-unicorn'])\"",
-      "expect": "^80.0.0"
+      "expect": "^81.0.2"
+    },
+    "css-what": {
+      "section": "overrides",
+      "why": "Clears GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942 and GHSA-9j36-46c5-8qff (css-what 2.0.0 - 8.0.0, patched in 8.1.0). Reached only through the docs tooling: astro -> svgo (and its css-select 6), which declare css-what ^7.0.0, so no direct bump gets there. 8.x is ESM-only, which css-select loads through require(esm) on current Node; `npm run docs:build` exercises it. NEVER take the npm audit fix --force remedy: it downgrades astro. Same override as the rest of the fleet (added here 2026-12-18).",
+      "check": "node -e \"process.stdout.write(JSON.parse(require('fs').readFileSync('node_modules/svgo/package.json','utf8')).dependencies['css-what'])\"",
+      "expect": "^7.0.0",
+      "manualCheck": "Remove the override when svgo declares css-what ^8.1.0 or later. Re-run npm audit and docs:build."
     },
     "fflate": {
       "section": "overrides",
@@ -87,9 +94,9 @@
     },
     "satori": {
       "section": "devDependencies",
-      "why": "@mnaoumov/typescript-dev-toolkit declares satori as a peer at ^0.33.5 || ^0.63.2 (since toolkit 11; this pin moved from 0.33.5 to 0.63.2 on 2026-11-26; toolkit 14 widened the range with ^0.64.2, which 0.63.2 still satisfies, so the pin stayed), and for a 0.x version each caret admits its own minor only, while the caret sweep floats this repo's own range to the newest satori (0.62.0 on 2026-10-18). npm refuses to resolve an optional peer present at a version its range excludes, so a floated satori makes the whole sweep UNRESOLVABLE. The toolkit's docs-site export renders the OG images with it, so it has to be a version that peer range admits. The check records the toolkit's peer range: when it moves, move this pin with it.",
+      "why": "@mnaoumov/typescript-dev-toolkit declares satori as a peer at >=0.33.5 <1.0.0 since toolkit 15 (it was ^0.33.5 || ^0.63.2 from toolkit 11, when this pin moved from 0.33.5 to 0.63.2 on 2026-11-26, and toolkit 14 added ^0.64.2; 0.63.2 satisfies every one of them, so the pin stayed), and for a 0.x version each caret admits its own minor only, while the caret sweep floats this repo's own range to the newest satori (0.62.0 on 2026-10-18). npm refuses to resolve an optional peer present at a version its range excludes, so a floated satori makes the whole sweep UNRESOLVABLE. The toolkit's docs-site export renders the OG images with it, so it has to be a version that peer range admits. The check records the toolkit's peer range: when it moves, move this pin with it.",
       "check": "node -e \"process.stdout.write(JSON.parse(require('fs').readFileSync('node_modules/@mnaoumov/typescript-dev-toolkit/package.json','utf8')).peerDependencies.satori)\"",
-      "expect": "^0.33.5 || ^0.63.2 || ^0.64.2"
+      "expect": ">=0.33.5 <1.0.0"
     },
     "typescript": {
       "section": "devDependencies",

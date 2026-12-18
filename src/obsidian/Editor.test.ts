@@ -26,6 +26,9 @@ function pos(line: number, ch: number): EditorPosition {
   return { ch, line };
 }
 
+// U+1D400 and U+1D401, MATHEMATICAL BOLD CAPITAL A and B: two letters outside the basic multilingual plane.
+const MATHEMATICAL_BOLD_A_B = '\u{1D400}\u{1D401}';
+
 describe('Editor.exec', () => {
   describe('goUp', () => {
     it('should move cursor up one line', () => {
@@ -1269,7 +1272,7 @@ describe('Editor core methods', () => {
     });
 
     it('should step over letters outside the basic multilingual plane whole', () => {
-      const editor = createEditor('- \u{1D400}\u{1D401} -');
+      const editor = createEditor(`- ${MATHEMATICAL_BOLD_A_B} -`);
       expect(editor.wordAt(pos(LINE_1, CH_2))).toEqual({
         from: pos(LINE_1, CH_2),
         to: pos(LINE_1, CH_6)

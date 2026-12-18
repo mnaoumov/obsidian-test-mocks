@@ -153,7 +153,7 @@ export class SliderComponent extends ValueComponent<number> {
       return this.displayFormat(value);
     }
     const step = this.sliderEl.step;
-    return step === 'any' || Number.parseFloat(step) < 1 ? value.toFixed(PRETTY_FRACTION_DIGITS) : value.toString();
+    return step === 'any' || Number.parseFloat(step) < 1 ? value.toFixed(PRETTY_FRACTION_DIGITS) : String(value);
   }
 
   /**
