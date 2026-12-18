@@ -77,7 +77,7 @@
       "section": "devDependencies",
       "why": "These mocks reproduce one specific Obsidian API surface, so the type definitions they are written against are pinned rather than floated. The check records the newest published obsidian release: when it moves, the mocks should be re-examined against the new API rather than silently drifting.",
       "check": "npm view obsidian version",
-      "expect": "1.14.4"
+      "expect": "1.16.0"
     },
     "postcss-selector-parser": {
       "section": "overrides",

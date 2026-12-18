@@ -106,6 +106,12 @@ export abstract class Plugin extends Component {
   public obsidianProtocolHandlers__ = new Map<string, ObsidianProtocolHandlerOriginal>();
 
   /**
+   * Mock-only: the property types passed to {@link Plugin.registerPropertyType}, each property name mapped to its type
+   * id. An entry is removed when the plugin unloads.
+   */
+  public propertyTypes__ = new Map<string, string>();
+
+  /**
    * Mock-only: the elements returned by {@link Plugin.addRibbonIcon}, in creation order.
    */
   public ribbonActions__: HTMLElement[] = [];
@@ -371,6 +377,24 @@ export abstract class Plugin extends Component {
    */
   public registerObsidianProtocolHandler(action: string, handler: ObsidianProtocolHandlerOriginal): void {
     this.obsidianProtocolHandlers__.set(action, handler);
+  }
+
+  /**
+   * Assigns a property type until the plugin unloads.
+   *
+   * Obsidian 1.16.0 hands the pair to `app.metadataTypeManager.registerType` under the plugin's id and registers the
+   * matching `unregisterType` for unload. The mock does not model the metadata type manager, so it records the pair in
+   * {@link Plugin.propertyTypes__} and removes it on unload; which plugin's type wins when two register one property
+   * is the manager's decision and is not modeled.
+   *
+   * @param name - The property name.
+   * @param type - The id of a registered property type, such as `text`, `number` or `date`.
+   */
+  public registerPropertyType(name: string, type: string): void {
+    this.propertyTypes__.set(name, type);
+    this.register(() => {
+      this.propertyTypes__.delete(name);
+    });
   }
 
   /**
