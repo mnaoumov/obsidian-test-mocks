@@ -43,12 +43,6 @@
       "expect": "^7.0.0",
       "manualCheck": "Remove the override when svgo declares css-what ^8.1.0 or later. Re-run npm audit and docs:build."
     },
-    "fflate": {
-      "section": "overrides",
-      "why": "satori pins fflate at exactly 0.7.3, which sits inside GHSA-px8p-9vwx-vf98 (0.7.0 - 0.7.4: unzipSync can enter an infinite loop on a malformed ZIP64 archive). npm audit's only offer is `--force` down to satori@0.32.0, i.e. a downgrade. 0.7.5 is the patched release on the same minor - and is already what @shuding/opentype.js resolves to in this same tree - so the override clears the advisory without moving satori off the fflate API it pins itself to. The check records the version satori itself asks for: when satori moves onto a patched fflate, this override can be dropped.",
-      "check": "node -e \"process.stdout.write(require('satori/package.json').dependencies.fflate)\"",
-      "expect": "0.7.3"
-    },
     "glob": {
       "section": "overrides",
       "why": "jest 30 (jest-config, jest-runtime, @jest/reporters ask for ^13.0.6) and test-exclude under babel-plugin-istanbul (^10.4.1) resolve glob 13.x and 10.x, inside GHSA-3g3m-2fjr-6pw4 (9.0.0 - 14.0.1: an AbortSignal cancellation is bypassed, so the filesystem walk goes on after a timeout). Every dependent is on its newest release and npm audit offers only a downgrade of linkinator to 4.1.2, so the override forces the patched 14.x line (added 2026-11-26). glob 14 keeps the 10-13 named-export API (`glob`, `globSync`) these callers use, and the jest suites and coverage runs exercise it - verify with `npm test` and `npm run test:coverage`. The check records the glob range jest-config asks for: when it admits 14.0.2 or later, this override can be dropped.",
@@ -91,12 +85,6 @@
       "why": "@astrojs/starlight reaches postcss-nested 6.2.0 through expressive-code (@expressive-code/core asks for ^6.0.1), and postcss-nested 6 asks for postcss-selector-parser ^6.1.1, which sits inside GHSA-rj75-hqrm-r3gf (<7.1.6: quadratic complexity in flat selector parsing). Starlight is on its newest release and npm audit offers only a downgrade to 0.41.11. postcss-nested 7 and later ask for ^7 with no change to how they call the parser, so the override forces the patched 7.1.6 that eslint-plugin-astro already resolves in this same tree. `npm run docs:build` is the gate that exercises it. The check records the postcss-nested range @expressive-code/core asks for: when it moves past 6.x, this override can be dropped.",
       "check": "node -e \"process.stdout.write(JSON.parse(require('fs').readFileSync('node_modules/@expressive-code/core/package.json','utf8')).dependencies['postcss-nested'])\"",
       "expect": "^6.0.1"
-    },
-    "satori": {
-      "section": "devDependencies",
-      "why": "@mnaoumov/typescript-dev-toolkit declares satori as a peer at >=0.33.5 <1.0.0 since toolkit 15 (it was ^0.33.5 || ^0.63.2 from toolkit 11, when this pin moved from 0.33.5 to 0.63.2 on 2026-11-26, and toolkit 14 added ^0.64.2; 0.63.2 satisfies every one of them, so the pin stayed), and for a 0.x version each caret admits its own minor only, while the caret sweep floats this repo's own range to the newest satori (0.62.0 on 2026-10-18). npm refuses to resolve an optional peer present at a version its range excludes, so a floated satori makes the whole sweep UNRESOLVABLE. The toolkit's docs-site export renders the OG images with it, so it has to be a version that peer range admits. The check records the toolkit's peer range: when it moves, move this pin with it.",
-      "check": "node -e \"process.stdout.write(JSON.parse(require('fs').readFileSync('node_modules/@mnaoumov/typescript-dev-toolkit/package.json','utf8')).peerDependencies.satori)\"",
-      "expect": ">=0.33.5 <1.0.0"
     },
     "typescript": {
       "section": "devDependencies",
