@@ -25,7 +25,7 @@ Filing from the CLI or the API (`gh issue create --body`, or an AI agent filing 
 - `npm run check:dependencies` — fail on an `npm audit` advisory or an `npm ci` warning (blocked install scripts, peer overrides); the release preflight runs it first, and a deliberate exception goes in `dependency-check-exceptions.json` with a reason and an expiry
 - `npm run build` — full build pipeline
 - `npm run build:compile` — TypeScript type-check only
-- `npm run version` — run build (used as npm version hook)
+- `npm run release <major|minor|patch|...|x.y.z>` — cut a release (`scripts/version.ts`); see [Releasing](#releasing)
 - `npm run docs:build` — generate the API reference + OG images, build the Astro site, then link-check it
 - `npm run docs:dev` — regenerate the API reference, then run the Astro dev server
 - `npm run docs:preview` — serve the already-built `docs/dist`
@@ -154,7 +154,7 @@ spread is the point, not the number.** Vitest 4 projects do NOT inherit the root
 a project that omits `testTimeout` silently runs on the built-in 5000 ms default, with no warning and
 nothing in the config to hint that one project is on a tighter budget than its sibling. That is how
 `unit-tests` — whose `src/**` is the only tree `coverage.include` instruments, so it is the project that
-actually pays for `npm run test:coverage`, the release gate `npm run version` runs — ended up with the
+actually pays for `npm run test:coverage`, the release gate `npm run release` runs — ended up with the
 tightest budget in the repo while its uninstrumented sibling had 30 s. The
 budget covers two costs a per-suite number cannot see: v8 coverage instrumentation (~2.2x, measured on
 `obsidian-integration-testing`'s tree) and the CPU contention of a busy machine. Suites that are slow in
@@ -229,7 +229,7 @@ What stays in `scripts/helpers/` is what no package exports: `npm-pack.ts` (the 
 
 ## Releasing
 
-`npm run version <major|minor|patch|premajor|preminor|prepatch|prerelease|x.y.z>` (`scripts/version.ts`)
+`npm run release <major|minor|patch|premajor|preminor|prepatch|prerelease|x.y.z>` (`scripts/version.ts`)
 runs the full check suite (the dependency check first), bumps the version, rewrites `CHANGELOG.md`, commits, tags, pushes, and creates
 the GitHub release with the `npm pack` tarball attached. It stops there.
 
@@ -258,7 +258,7 @@ Two npm-12 facts about this path, both measured on npm 12.0.2 / Node 26.5.0 and 
   skips whatever the `prepare` script prints above the JSON, which reaches the same stdout: a debug line
   from that script is what stopped the 7.2.3 release at this step (2026-10-17), and the GitHub release was
   then created by hand from the tarball the run had already packed.
-- **The unattended form works here.** `npm run version -- <type> --no-changelog-editing` forwards both
+- **The unattended form works here.** `npm run release -- <type> --no-changelog-editing` forwards both
   arguments to `scripts/version.ts` intact; npm does not claim `--no-*` as its own config here, so there is no `EUNKNOWNCONFIG`. Without the flag,
   `updateChangelog` opens `code -w CHANGELOG.md` and blocks until the editor closes.
 

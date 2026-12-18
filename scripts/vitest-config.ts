@@ -17,7 +17,7 @@ const BIG_TIMEOUT_IN_MILLISECONDS = 30_000;
 // omission impossible rather than merely unlikely; `obsidian-integration-testing` carries the same object
 // for the same reason, after its release gate went flaky on exactly this. The budget covers two costs a
 // per-suite number cannot see: v8 coverage instrumentation, which `npm run test:coverage` -- the release
-// gate, via `npm run version` -- runs `src/**` under, and the CPU contention of a busy machine. Suites that
+// gate, via `npm run release` -- runs `src/**` under, and the CPU contention of a busy machine. Suites that
 // are genuinely slow in their own right sit comfortably inside it. It is a ceiling rather than a floor, so the fast suites
 // sharing it cost nothing.
 const SHARED_TEST_DEFAULTS = { testTimeout: BIG_TIMEOUT_IN_MILLISECONDS };
