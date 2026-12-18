@@ -1,5 +1,27 @@
 # CHANGELOG
 
+## 9.0.0
+
+This release has 1 breaking change, 1 new feature, 2 fixes and 2 documentation changes. 10 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
+
+### Breaking changes
+
+- track obsidian 1.16.0
+
+### New
+
+- **metadata-cache:** mock onCleanCache, checkCleanCache and isCacheClean
+
+### Fixed
+
+- **strict-proxy:** read the current value of a getter or reassigned property
+- port Obsidian's stripHeadingForLink
+
+### Documentation
+
+- **agents:** write each Mod chord as one code span
+- title the README with the readable project name
+
 ## 8.2.0
 
 This release has 1 new feature and 3 documentation changes. 1 maintenance commit (tests, build, CI, refactoring, dependencies) is not listed.
