@@ -15,6 +15,7 @@ import { Platform } from './Platform.ts';
 
 describe('Platform', () => {
   afterEach(() => {
+    Platform.isAndroidApp = false;
     Platform.isDesktop = true;
     Platform.isDesktopApp = true;
     Platform.isMobile = false;
@@ -126,6 +127,17 @@ describe('Platform', () => {
     it('should be false in the mobile app', () => {
       Platform.isDesktopApp = false;
       expect(Platform[member]).toBe(false);
+    });
+  });
+
+  describe('canUseSystemTrash', () => {
+    it('should be true off the Android app', () => {
+      expect(Platform.canUseSystemTrash).toBe(true);
+    });
+
+    it('should be false in the Android app', () => {
+      Platform.isAndroidApp = true;
+      expect(Platform.canUseSystemTrash).toBe(false);
     });
   });
 

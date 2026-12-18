@@ -162,6 +162,18 @@ describe('Plugin', () => {
     });
   });
 
+  describe('registerPropertyType', () => {
+    it('should record the property type until the plugin unloads', () => {
+      const app = App.createConfigured__();
+      const plugin = new ConcretePlugin(app, MANIFEST);
+      plugin.load();
+      plugin.registerPropertyType('rating', 'number');
+      expect(plugin.propertyTypes__.get('rating')).toBe('number');
+      plugin.unload();
+      expect(plugin.propertyTypes__.has('rating')).toBe(false);
+    });
+  });
+
   describe('registerMarkdownCodeBlockProcessor', () => {
     it('should register handler and return a post processor', () => {
       const app = App.createConfigured__();

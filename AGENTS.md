@@ -405,12 +405,14 @@ real-bridge pattern) are now closed. A few affordances worth knowing:
   entry outright, recursively for a folder, and answers `true`; it answers `false`, changing nothing, for a path
   that does not exist or when the mock-only `InMemoryAdapter.isSystemTrashAvailable__` is turned off, which is how
   a test reaches the fallback.
-  - **`FileManager.trashFile` routes on the vault's `trashOption` setting**, as Obsidian's does: `system` (the
-    modeled default) calls `vault.trash(file, true)`, `local` calls `vault.trash(file, false)`, and `none` calls
-    `vault.delete(file, true)`. **Any other value does nothing at all** — Obsidian's three branches have no `else`,
-    so a key set to a typo leaves the file where it is, and the mock reproduces that rather than falling back to the
-    system trash. It used to ask for the system trash unconditionally, which was invisible until the two trash
-    routes started to differ observably. `promptDelete` and `deleteUnlinkedAttachments`, the other two keys the real
+  - **`FileManager.trashFile` routes on the vault's `trashOption` setting, and answers whether it removed the file**
+    (Obsidian 1.16.0, where it returns `Promise<boolean>`): `system` (the modeled default) calls
+    `adapter.trashSystem` directly, with **no fallback to `.trash`**, so a `false` from the adapter leaves the file in
+    place and answers `false`; on success the mock runs `vault.reconcile__()`, standing in for Obsidian's watcher.
+    `Platform.canUseSystemTrash` (`!isAndroidApp`) turns `system` into `local` in the Android app. `local` calls
+    `vault.trash(file, false)` and `none` calls `vault.delete(file, true)`. The vault root is never removed and
+    answers `false`. **Any other value does nothing at all** and answers `true`: Obsidian's three branches have no
+    `else`. `promptForDeletion` answers what `trashFile` answers. `promptDelete` and `deleteUnlinkedAttachments`, the other two keys the real
     `promptForDeletion` reads, are deliberately NOT modeled: the mock has no dialogue, so it can only ever behave as
     `promptDelete: false`, which is exactly what it already does.
 
@@ -1228,6 +1230,24 @@ real-bridge pattern) are now closed. A few affordances worth knowing:
   (on `nameEl`), `ButtonComponent`, `ExtraButtonComponent` and `ToggleComponent` delegate to it as Obsidian's do, so
   their options are no longer dropped. The idea came from the hand-rolled `obsidian` mock in obsidian-tasks, which
   records the tooltip for its tests; no code was taken from it.
+
+- **The mocks track `obsidian` 1.16.0** (2026-12-18, read in that version's `obsidian.d.ts` and `app.js`). What
+  changed for a consumer:
+  - **`FileManager.createNewNote(options?)`** creates a Markdown note as Obsidian does: the platform's file-name check
+    (throwing Obsidian's message), `getNewFileParent` when no `parent` is given and the name holds no `/`, `Untitled`
+    for an empty name, `getAvailablePath` de-duplication, the `newFileTemplate` vault setting with `{{date}}` /
+    `{{time}}` filled in (a missing template shows Obsidian's notice), and the `new-notes` local-storage list. With no
+    core plugins, a name with another extension (`Board.canvas`) becomes a Markdown note, as in a vault with Canvas
+    and Bases off.
+  - **`FileManager.trashFile` answers a boolean** and no longer falls back from the system trash; see the trash bullet
+    above.
+  - **`Plugin.registerPropertyType(name, type)`** records the pair in the mock-only `propertyTypes__` until unload;
+    the metadata type manager behind it is not modeled.
+  - **`Event.prototype.constructorWin`** is the global window (`src/globals/event-setup.ts`), and `loadPixi()`
+    resolves to an empty stand-in object.
+  - Two declaration changes need no mock: `Workspace.on('property-menu', ...)` is an event name the generic
+    `Events.on` already accepts, and the new optional `id` on `SettingDefinitionBase`, `SettingDefinitionGroup` and
+    `SettingDefinitionPage` is data the renderer does not key on, since keyed reconciliation is not modeled.
 
 - **The mocks track `obsidian` 1.14.4** (2026-10-18, read in that version's `obsidian.d.ts` and `app.js`). Most of
   the declaration file's growth over 1.13.1 is documentation. What changed for a consumer:

@@ -7,6 +7,10 @@
 import { ensureGenericObject } from '../internal/type-guards.ts';
 import { App } from '../obsidian/App.ts';
 import {
+  setupEventPrototype,
+  teardownEventPrototype
+} from './event-setup.ts';
+import {
   setupHTMLElementPrototype,
   teardownHTMLElementPrototype
 } from './html-element-setup.ts';
@@ -20,11 +24,12 @@ import {
 } from './ui-event-setup.ts';
 
 /**
- * Sets the global `app` to a configured {@link App} mock and defines the `HTMLElement`, `Node` and `UIEvent` prototype
- * members Obsidian adds.
+ * Sets the global `app` to a configured {@link App} mock and defines the `Event`, `HTMLElement`, `Node` and `UIEvent`
+ * prototype members Obsidian adds.
  */
 export function postSetup(): void {
   ensureGenericObject(globalThis)['app'] = App.createConfigured__();
+  setupEventPrototype();
   setupHTMLElementPrototype();
   setupNodePrototype();
   setupUIEventPrototype();
@@ -35,6 +40,7 @@ export function postSetup(): void {
  */
 export function postTeardown(): void {
   delete ensureGenericObject(globalThis)['app'];
+  teardownEventPrototype();
   teardownHTMLElementPrototype();
   teardownNodePrototype();
   teardownUIEventPrototype();
