@@ -81,7 +81,7 @@ This release has 1 new feature, 3 fixes and 2 documentation changes. 4 maintenan
 ### Fixed
 
 - **metadata-cache:** stop throwing on a tab between quote levels
-- \[BUG\] Metadata parsing crashes on a quoted list inside a list item (#4)
+- \[BUG\] Metadata parsing crashes on a quoted list inside a list item ([#4](https://github.com/mnaoumov/obsidian-test-mocks/issues/4))
 - **scripts:** merge skipping prepare-script output above the npm pack JSON
 
 ### Documentation
