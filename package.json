@@ -132,11 +132,13 @@
     "css-what": "^8.1.0",
     "js-yaml": "4.3.3",
     "katex": "0.18.11",
-    "postcss-selector-parser": "7.1.6",
+    "postcss-selector-parser": "7.2.1",
     "type-fest": "$type-fest",
     "typescript": "$typescript",
     "glob": "14.0.6",
-    "minimatch": "11.0.10"
+    "minimatch": "11.0.10",
+    "parse5": "8.1.1",
+    "css-select": "^7.0.0"
   },
   "dependencies": {
     "turndown": "^7.2.5",
@@ -154,7 +156,7 @@
     "@eslint/config-helpers": "^0.7.0",
     "@eslint/js": "^10.0.1",
     "@jest/globals": "^30.5.2",
-    "@mnaoumov/typescript-dev-toolkit": "^15.3.0",
+    "@mnaoumov/typescript-dev-toolkit": "^15.7.0",
     "@mnaoumov/typescript-lib": "^4.2.0",
     "@resvg/resvg-js": "^2.6.2",
     "@stylistic/eslint-plugin": "^6.1.0",
@@ -168,7 +170,7 @@
     "cspell": "^10.7.0",
     "czg": "^1.14.1",
     "dedent": "^1.7.2",
-    "dprint": "^0.67.1",
+    "dprint": "^0.67.2",
     "esbuild": "^0.28.2",
     "eslint": "^10.17.0",
     "eslint-import-resolver-typescript": "^4.4.6",
