@@ -22,7 +22,6 @@ import eslintPluginTsdoc from 'eslint-plugin-tsdoc';
 import unicorn from 'eslint-plugin-unicorn';
 import { defineConfig } from 'eslint/config';
 import { join } from 'node:path/posix';
-// eslint-disable-next-line import-x/no-rename-default -- The default export name `_default` is too confusing.
 import tseslint from 'typescript-eslint';
 
 // The `docs/src/**/*.ts` modules are deliberately absent (and ignored outright below): they resolve

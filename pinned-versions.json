@@ -30,11 +30,12 @@
       "check": "node -e \"process.stdout.write(require('obsidian/package.json').peerDependencies['@codemirror/view'])\"",
       "expect": "6.43.13"
     },
-    "eslint-plugin-unicorn": {
-      "section": "devDependencies",
-      "why": "`scripts/eslint-config.ts` is a hand copy of @mnaoumov/typescript-dev-toolkit's shared ESLint config, compared against it on every sweep (eslint-config-divergences.json), and the toolkit builds that config on eslint-plugin-unicorn ^81 (since toolkit 15; this pin followed it from 76 on 2026-11-11, from 79 to 80 on 2026-11-26, and from 80 to 81.0.2 on 2026-12-18). Floating this copy past the toolkit (to 78 on 2026-10-18, while the toolkit was on 76) added rules the shared config has never seen - `unicorn/no-asterisk-prefix-in-documentation-comments` alone reported 2,456 findings, against the `/** ... */` continuation style every TSDoc block here and in the toolkit uses - plus about 25 findings from other new or tightened rules. Those are decisions for the shared config to make first and this copy to follow, not ones a hand copy should make ahead of it. The check records the toolkit's unicorn range: when it moves past ^81, move this pin with it and take the new rules the way the shared config takes them.",
-      "check": "node -e \"process.stdout.write(JSON.parse(require('fs').readFileSync('node_modules/@mnaoumov/typescript-dev-toolkit/package.json','utf8')).dependencies['eslint-plugin-unicorn'])\"",
-      "expect": "^81.0.2"
+    "css-select": {
+      "section": "overrides",
+      "why": "Clears the six domutils advisories of 2026-12-22 (GHSA-42h4-gpjh-8xhf, GHSA-5pwf-qwq7-cwxj, GHSA-67qx-9g9r-35qr, GHSA-f3vc-4w2g-4762, GHSA-pvqx-4ghw-x6gp, GHSA-qx47-vpjg-465w; domutils <=4.0.2, patched in 4.1.0). Reached only through the docs site: astro -> svgo -> css-select 6, which declares domutils ^3.2.2; css-select 7 declares domutils ^4. css-select 7 is an ES module only, which svgo 4 loads, and svgo passes its own adapter, so nothing calls the isTag that domutils 4 removed. A repository that holds cheerio (webdriverio) must not copy this as a domutils override: cheerio-select breaks on domutils 4.",
+      "check": "npm view svgo@latest dependencies.css-select",
+      "expect": "^6.0.0",
+      "manualCheck": "When the newest svgo declares css-select ^7 and astro takes that svgo, drop the override and this entry, and re-run `npm audit` and `npm run docs:build`."
     },
     "css-what": {
       "section": "overrides",
@@ -42,6 +43,12 @@
       "check": "node -e \"process.stdout.write(JSON.parse(require('fs').readFileSync('node_modules/svgo/package.json','utf8')).dependencies['css-what'])\"",
       "expect": "^7.0.0",
       "manualCheck": "Remove the override when svgo declares css-what ^8.1.0 or later. Re-run npm audit and docs:build."
+    },
+    "eslint-plugin-unicorn": {
+      "section": "devDependencies",
+      "why": "`scripts/eslint-config.ts` is a hand copy of @mnaoumov/typescript-dev-toolkit's shared ESLint config, compared against it on every sweep (eslint-config-divergences.json), and the toolkit builds that config on eslint-plugin-unicorn ^81 (since toolkit 15; this pin followed it from 76 on 2026-11-11, from 79 to 80 on 2026-11-26, and from 80 to 81.0.2 on 2026-12-18). Floating this copy past the toolkit (to 78 on 2026-10-18, while the toolkit was on 76) added rules the shared config has never seen - `unicorn/no-asterisk-prefix-in-documentation-comments` alone reported 2,456 findings, against the `/** ... */` continuation style every TSDoc block here and in the toolkit uses - plus about 25 findings from other new or tightened rules. Those are decisions for the shared config to make first and this copy to follow, not ones a hand copy should make ahead of it. The check records the toolkit's unicorn range: when it moves past ^81, move this pin with it and take the new rules the way the shared config takes them.",
+      "check": "node -e \"process.stdout.write(JSON.parse(require('fs').readFileSync('node_modules/@mnaoumov/typescript-dev-toolkit/package.json','utf8')).dependencies['eslint-plugin-unicorn'])\"",
+      "expect": "^81.0.2"
     },
     "glob": {
       "section": "overrides",
@@ -80,9 +87,16 @@
       "check": "npm view obsidian version",
       "expect": "1.16.0"
     },
+    "parse5": {
+      "section": "overrides",
+      "why": "Clears GHSA-wp8c-jm64-5g84 (parse5 >=7.0.0 <8.1.1, denial of service through incorrect low-surrogate pairing, patched in 8.1.1). Reached only through jest-environment-jsdom 30.5.2, the newest release, whose jsdom 26 and @types/jsdom 21 declare parse5 ^7. The jsdom 31 devDependency is on 8.1.1 already. 8.x is ESM-only, which jsdom 26 loads through require(esm) on current Node; the jsdom suites under `npm run test:jest` exercise it.",
+      "check": "node -e \"process.stdout.write(JSON.parse(require('fs').readFileSync('node_modules/jest-environment-jsdom/package.json','utf8')).dependencies.jsdom)\"",
+      "expect": "^26.1.0",
+      "manualCheck": "Remove the override when jest-environment-jsdom takes a jsdom that declares parse5 ^8.1.1 or later. Re-run npm audit and the jest suites."
+    },
     "postcss-selector-parser": {
       "section": "overrides",
-      "why": "@astrojs/starlight reaches postcss-nested 6.2.0 through expressive-code (@expressive-code/core asks for ^6.0.1), and postcss-nested 6 asks for postcss-selector-parser ^6.1.1, which sits inside GHSA-rj75-hqrm-r3gf (<7.1.6: quadratic complexity in flat selector parsing). Starlight is on its newest release and npm audit offers only a downgrade to 0.41.11. postcss-nested 7 and later ask for ^7 with no change to how they call the parser, so the override forces the patched 7.1.6 that eslint-plugin-astro already resolves in this same tree. `npm run docs:build` is the gate that exercises it. The check records the postcss-nested range @expressive-code/core asks for: when it moves past 6.x, this override can be dropped.",
+      "why": "@astrojs/starlight reaches postcss-nested 6.2.0 through expressive-code (@expressive-code/core asks for ^6.0.1), and postcss-nested 6 asks for postcss-selector-parser ^6.1.1, which sits inside GHSA-rj75-hqrm-r3gf (<7.1.6: quadratic complexity in flat selector parsing); 7.1.6 itself is inside GHSA-67xj-gfww-g738 (<7.1.8). Starlight is on its newest release and npm audit offers only a downgrade to 0.41.11. postcss-nested 7 and later ask for ^7 with no change to how they call the parser, so the override forces the patched 7.2.1, on the 7.x line eslint-plugin-astro already resolves in this same tree. `npm run docs:build` is the gate that exercises it. The check records the postcss-nested range @expressive-code/core asks for: when it moves past 6.x, this override can be dropped.",
       "check": "node -e \"process.stdout.write(JSON.parse(require('fs').readFileSync('node_modules/@expressive-code/core/package.json','utf8')).dependencies['postcss-nested'])\"",
       "expect": "^6.0.1"
     },
