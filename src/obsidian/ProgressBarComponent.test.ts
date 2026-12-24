@@ -17,6 +17,14 @@ describe('ProgressBarComponent', () => {
     expect(comp).toBeInstanceOf(ProgressBarComponent);
   });
 
+  it('should build the line element inside the bar element', () => {
+    const containerEl = createDiv();
+    const comp = ProgressBarComponent.create__(containerEl);
+    expect(containerEl.innerHTML).toBe('<div class="setting-progress-bar"><div class="setting-progress-bar-inner"></div></div>');
+    expect(comp.progressBar).toBe(containerEl.firstElementChild);
+    expect(comp.lineEl).toBe(comp.progressBar.firstElementChild);
+  });
+
   describe('getValue', () => {
     it('should be unset until a value is set', () => {
       const comp = ProgressBarComponent.create__(createDiv());
@@ -40,24 +48,35 @@ describe('ProgressBarComponent', () => {
       const comp = ProgressBarComponent.create__(createDiv());
       comp.setValue(value);
       expect(comp.value).toBe(expected);
-      expect(comp.progressBar.style.width).toBe(`${String(expected)}%`);
+      expect(comp.lineEl.style.width).toBe(`${String(expected)}%`);
     });
 
-    it('should update progressBar style width', () => {
+    it('should update the width of the line element only', () => {
       const comp = ProgressBarComponent.create__(createDiv());
       comp.setValue(TEST_VALUE_75);
-      expect(comp.progressBar.style.width).toBe(`${String(TEST_VALUE_75)}%`);
-    });
-
-    it('should update progressBar dataset value', () => {
-      const comp = ProgressBarComponent.create__(createDiv());
-      comp.setValue(TEST_VALUE);
-      expect(comp.progressBar.dataset['value']).toBe(String(TEST_VALUE));
+      expect(comp.lineEl.style.width).toBe(`${String(TEST_VALUE_75)}%`);
+      expect(comp.progressBar.style.width).toBe('');
     });
 
     it('should return this for chaining', () => {
       const comp = ProgressBarComponent.create__(createDiv());
       expect(comp.setValue(TEST_VALUE)).toBe(comp);
+    });
+  });
+
+  describe('setVisibility', () => {
+    it('should hide and show the bar element', () => {
+      const comp = ProgressBarComponent.create__(createDiv());
+      expect(comp.progressBar.hidden).toBe(false);
+      comp.setVisibility(false);
+      expect(comp.progressBar.hidden).toBe(true);
+      comp.setVisibility(true);
+      expect(comp.progressBar.hidden).toBe(false);
+    });
+
+    it('should return this for chaining', () => {
+      const comp = ProgressBarComponent.create__(createDiv());
+      expect(comp.setVisibility(false)).toBe(comp);
     });
   });
 

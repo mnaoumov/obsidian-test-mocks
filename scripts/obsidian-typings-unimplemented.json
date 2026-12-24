@@ -782,8 +782,6 @@
   "PopoverSuggest.suggestInnerEl",
   "PopoverSuggest.suggestions",
   "PopoverSuggest.win",
-  "ProgressBarComponent.lineEl",
-  "ProgressBarComponent.setVisibility",
   "QueryController.addResult",
   "QueryController.app",
   "QueryController.applySearchQuery",
