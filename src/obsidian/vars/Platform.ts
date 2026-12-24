@@ -25,7 +25,7 @@ import { apiVersion } from './apiVersion.ts';
  * Flags describing the platform. The mock reports the desktop app on Windows, with a fixed desktop
  * `resourcePathPrefix`; tests can overwrite the flags to simulate another platform.
  *
- * Beyond the thirteen members `obsidian.d.ts` declares, the mock carries eighteen more that Obsidian's own
+ * Beyond the thirteen members `obsidian.d.ts` declares, the mock carries twenty-two more that Obsidian's own
  * `Platform` literal has and `obsidian-typings` declares as `PlatformEx`. Each takes its real name with no
  * `__` suffix (L4), and each is answered the way the desktop app answers it:
  *
@@ -36,9 +36,13 @@ import { apiVersion } from './apiVersion.ts';
  * - All eight `can*` members are **getters**, each re-evaluating Obsidian's own derivation on every read, so a
  *   test that flips `isMobile`, `isPhone`, `isDesktop` or `isDesktopApp` gets a consistent answer rather
  *   than one frozen when this module was first imported: `canPinSidebar` is `isMobile && !isPhone`,
- *   `canExportPdf` is `isDesktopApp`, `canOpenExternalFiles` and `canPopoutWindow` are each
- *   `isDesktopApp && isDesktop`, and `canDisplayRibbon`, `canSplit` and `canStackTabs` are each `!isPhone`, and `canUseSystemTrash` is
- *   `!isAndroidApp`, which `FileManager.trashFile` reads to fall back from the system trash to the vault's.
+ *   `canExportPdf` is `isDesktopApp || isMobileApp`, `canOpenExternalFiles` and `canPopoutWindow` are each
+ *   `isDesktopApp && isDesktop`, `canDisplayRibbon` and `canStackTabs` are each `!isPhone`, `canSplit` is
+ *   `!isPhone || isFoldOpen`, and `canUseSystemTrash` is `!isAndroidApp`, which `FileManager.trashFile` reads
+ *   to fall back from the system trash to the vault's.
+ * - `hasHaptics`, `isFoldable`, `isFoldOpen` and `isFoldHalfOpen` are `false`: only the mobile app's haptics
+ *   plugin sets the first, and only a foldable iPhone sets the other three. Set `isPhone` and `isFoldOpen` to
+ *   `true` to simulate an unfolded one, where `canSplit` is `true` although `isPhone` is.
  * - `supportsIndexedDb` is a **getter** over `window.indexedDB`, so it reports whatever the test environment
  *   actually has. Obsidian evaluates it once at startup; reading it lazily is the one departure, and it is
  *   what lets a suite stub or remove `indexedDB` and be believed.
@@ -59,7 +63,7 @@ export const Platform = {
     return !Platform.isPhone;
   },
   get canExportPdf(): boolean {
-    return Platform.isDesktopApp;
+    return Platform.isDesktopApp || Platform.isMobileApp;
   },
   get canOpenExternalFiles(): boolean {
     return Platform.isDesktopApp && Platform.isDesktop;
@@ -71,7 +75,7 @@ export const Platform = {
     return Platform.isDesktopApp && Platform.isDesktop;
   },
   get canSplit(): boolean {
-    return !Platform.isPhone;
+    return !Platform.isPhone || Platform.isFoldOpen;
   },
   get canStackTabs(): boolean {
     return !Platform.isPhone;
@@ -80,10 +84,14 @@ export const Platform = {
     return !Platform.isAndroidApp;
   },
   deviceName: hostname(),
+  hasHaptics: false,
   hasPhysicalKeyboard: true,
   isAndroidApp: false,
   isDesktop: true,
   isDesktopApp: true,
+  isFoldable: false,
+  isFoldHalfOpen: false,
+  isFoldOpen: false,
   isIosApp: false,
   isLinux: false,
   isMacOS: false,

@@ -57,6 +57,7 @@ const MOCK_SUFFIX = '__';
 
 const OBSIDIAN_MODULE_NAME = 'obsidian';
 const OBSIDIAN_TYPINGS_MODULE_NAME = 'obsidian-typings';
+const PLATFORM_INTERFACE_NAME = 'PlatformEx';
 
 /**
  * The checked-in inventory's file name, relative to `scripts/`.
@@ -109,6 +110,7 @@ interface SurfaceContext {
   readonly mockSourceFile: SourceFile;
   readonly obsidianPath: string;
   readonly obsidianSourceFile: SourceFile;
+  readonly typingsSourceFile: SourceFile;
   readonly typingsSourceFiles: readonly SourceFile[];
 }
 
@@ -202,6 +204,24 @@ export function getAugmentedSurface(): AugmentedClass[] {
 }
 
 /**
+ * Every member `obsidian-typings` declares on `PlatformEx`, its full view of Obsidian's `Platform`.
+ *
+ * `Platform` is a `const` typed by an inline literal, which an augmentation cannot extend, so the typings
+ * describe it with a separate interface and {@link getAugmentedSurface}, which walks classes, never sees it.
+ *
+ * @returns The member names, those `obsidian.d.ts` declares included, sorted.
+ */
+export function getPlatformMemberNames(): string[] {
+  const { checker, typingsSourceFile } = CONTEXT;
+  const platformSymbol = moduleExports(checker, typingsSourceFile).get(PLATFORM_INTERFACE_NAME);
+  if (!platformSymbol) {
+    throw new Error(`"${OBSIDIAN_TYPINGS_MODULE_NAME}" no longer exports "${PLATFORM_INTERFACE_NAME}".`);
+  }
+  const target = hasFlag(platformSymbol.flags, SymbolFlags.Alias) ? checker.getAliasedSymbol(platformSymbol) : platformSymbol;
+  return checker.getPropertiesOfType(checker.getDeclaredTypeOfSymbol(target)).map((property) => property.getName()).sort();
+}
+
+/**
  * Every augmented member the mocks do NOT implement, as `Class.member`, sorted.
  *
  * This is the inventory the checked-in snapshot holds, and the reason coverage is a decision rather
@@ -275,8 +295,9 @@ function buildContext(): SurfaceContext {
 
   const obsidianSourceFile = program.getSourceFile(obsidianPath);
   const mockSourceFile = program.getSourceFile(mockIndexPath);
-  if (!obsidianSourceFile || !mockSourceFile) {
-    throw new Error('Could not load the obsidian.d.ts or mock index source files.');
+  const typingsSourceFile = program.getSourceFile(typingsPath);
+  if (!obsidianSourceFile || !mockSourceFile || !typingsSourceFile) {
+    throw new Error('Could not load the obsidian.d.ts, obsidian-typings or mock index source files.');
   }
 
   // The `obsidian-typings` specifier resolves to a one-line facade that re-exports the versioned
@@ -290,6 +311,7 @@ function buildContext(): SurfaceContext {
     mockSourceFile,
     obsidianPath,
     obsidianSourceFile,
+    typingsSourceFile,
     typingsSourceFiles
   };
 }
