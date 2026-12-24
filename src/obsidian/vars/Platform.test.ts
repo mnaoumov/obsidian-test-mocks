@@ -18,7 +18,9 @@ describe('Platform', () => {
     Platform.isAndroidApp = false;
     Platform.isDesktop = true;
     Platform.isDesktopApp = true;
+    Platform.isFoldOpen = false;
     Platform.isMobile = false;
+    Platform.isMobileApp = false;
     Platform.isPhone = false;
   });
 
@@ -32,6 +34,10 @@ describe('Platform', () => {
 
   it('should have hasPhysicalKeyboard set to true, as the desktop app does', () => {
     expect(Platform.hasPhysicalKeyboard).toBe(true);
+  });
+
+  it.each(['hasHaptics', 'isFoldable', 'isFoldHalfOpen', 'isFoldOpen'] as const)('should have %s set to false, as the desktop app does', (member) => {
+    expect(Platform[member]).toBe(false);
   });
 
   it('should have resourcePathPrefix as a string', () => {
@@ -84,7 +90,13 @@ describe('Platform', () => {
       expect(Platform.canExportPdf).toBe(true);
     });
 
-    it('should follow isDesktopApp', () => {
+    it('should be true in the mobile app', () => {
+      Platform.isDesktopApp = false;
+      Platform.isMobileApp = true;
+      expect(Platform.canExportPdf).toBe(true);
+    });
+
+    it('should be false in neither app', () => {
       Platform.isDesktopApp = false;
       expect(Platform.canExportPdf).toBe(false);
     });
@@ -126,5 +138,11 @@ describe('Platform', () => {
       Platform.isPhone = true;
       expect(Platform[member]).toBe(false);
     });
+  });
+
+  it('should have canSplit set to true on an unfolded foldable phone', () => {
+    Platform.isPhone = true;
+    Platform.isFoldOpen = true;
+    expect(Platform.canSplit).toBe(true);
   });
 });

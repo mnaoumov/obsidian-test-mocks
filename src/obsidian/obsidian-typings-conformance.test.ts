@@ -16,8 +16,12 @@
  *
  * It does NOT assert that the unimplemented ones stay unimplemented — implementing one is the good
  * outcome. It asserts only that the split is recorded.
+ *
+ * `Platform` is checked apart from the inventory: it is a `const`, which the class walk never sees, and the
+ * mock carries every member of it, so there is no split to record.
  */
 
+import dedent from 'dedent';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import process from 'node:process';
@@ -30,11 +34,13 @@ import {
 import {
   GENERATED_BEGIN_MARKER,
   GENERATED_END_MARKER,
+  getPlatformMemberNames,
   getUnimplementedAugmentedMembers,
   GUIDE_PATH,
   renderImplementedTable,
   UNIMPLEMENTED_MEMBERS_FILE_NAME
 } from '../../scripts/helpers/obsidian-typings-surface.ts';
+import { Platform } from './vars/Platform.ts';
 
 const REGENERATE_COMMAND = 'npm run build:generate:typings-surface';
 const INVENTORY_PATH = join(process.cwd(), 'scripts', UNIMPLEMENTED_MEMBERS_FILE_NAME);
@@ -57,6 +63,22 @@ describe('obsidian-typings conformance', () => {
     ].filter(Boolean).join('\n');
 
     expect(actual, message).toEqual(recorded);
+  });
+
+  it('should carry exactly the Platform members obsidian-typings declares', () => {
+    const declared = getPlatformMemberNames();
+    const mocked = Object.keys(Platform).filter((member) => !member.endsWith('__')).sort();
+
+    const unmocked = declared.filter((member) => !mocked.includes(member)).join(', ') || 'none';
+    const undeclared = mocked.filter((member) => !declared.includes(member)).join(', ') || 'none';
+    const message = dedent`
+      The Platform mock no longer matches PlatformEx.
+      Declared but not mocked: ${unmocked}
+      Mocked but not declared: ${undeclared}
+      Read each member in Obsidian's app.js, then add it to or remove it from src/obsidian/vars/Platform.ts.
+    `;
+
+    expect(mocked, message).toEqual(declared);
   });
 
   it('should keep the guide\'s implemented-internals table in sync', () => {

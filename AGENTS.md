@@ -462,9 +462,9 @@ real-bridge pattern) are now closed. A few affordances worth knowing:
     such listener, so do not go looking for it there. The listener is attached when the input is created, before the
     `addText` callback runs, which is why a listener a consumer adds to the input itself cannot get in ahead of it.
 
-- **`Platform` carries eighteen members beyond the thirteen `obsidian.d.ts` declares** (2026-09-18, read in Obsidian
-  1.14.2's `app.js` — the literal at `:48126-48170`, the desktop bootstrap that fills it at `:229307-229316`). All
-  eighteen are real Obsidian internals `obsidian-typings` declares as `PlatformEx`, so per L4 each takes its real name
+- **`Platform` carries twenty-two members beyond the thirteen `obsidian.d.ts` declares** (2026-09-18, read in Obsidian
+  1.14.2's `app.js`, the literal and the desktop bootstrap that fills it; read again in 1.16.2 on 2026-12-24). All
+  twenty-two are real Obsidian internals `obsidian-typings` declares as `PlatformEx`, so per L4 each takes its real name
   with no `__` suffix.
   - **`hasPhysicalKeyboard` is `true`**, the honest default beside `isDesktopApp: true`: the desktop bootstrap sets
     it, the emulate-mobile path resets it to `false`, and mobile detects it asynchronously — the `false` the app's
@@ -478,11 +478,11 @@ real-bridge pattern) are now closed. A few affordances worth knowing:
     | member | derivation | flip this to move it |
     | --- | --- | --- |
     | `canPinSidebar` | `isMobile && !isPhone` | `isMobile`, `isPhone` |
-    | `canExportPdf` | `isDesktopApp` | `isDesktopApp` |
+    | `canExportPdf` | `isDesktopApp \|\| isMobileApp` | `isDesktopApp`, `isMobileApp` |
     | `canOpenExternalFiles` | `isDesktopApp && isDesktop` | `isDesktopApp`, `isDesktop` |
     | `canPopoutWindow` | `isDesktopApp && isDesktop` | `isDesktopApp`, `isDesktop` |
     | `canDisplayRibbon` | `!isPhone` | `isPhone` |
-    | `canSplit` | `!isPhone` | `isPhone` |
+    | `canSplit` | `!isPhone \|\| isFoldOpen` | `isPhone`, `isFoldOpen` |
     | `canStackTabs` | `!isPhone` | `isPhone` |
     | `canUseSystemTrash` | `!isAndroidApp` | `isAndroidApp` |
 
@@ -505,6 +505,9 @@ real-bridge pattern) are now closed. A few affordances worth knowing:
     runner would now need `node:os` shimmed.
   - **`mobileSoftKeyboardVisible` is `false`, `manufacturer` and `model` are `''`** — the values the desktop bundle
     leaves them at, since nothing outside the mobile app ever assigns them.
+  - **`hasHaptics`, `isFoldable`, `isFoldOpen` and `isFoldHalfOpen` are `false`** (2026-12-24): only the mobile app's
+    haptics plugin sets the first, and only a foldable iPhone the other three. An unfolded one keeps `isPhone` and
+    still splits, so set `isPhone` and `isFoldOpen` together to simulate it.
   - **A member `PlatformEx` declares but `app.js` never names is not carried** (2026-12-24). The mock had
     `mobileDeviceHeight` and `mobileKeyboardHeight` on the typings' word alone, over values it derived itself, until
     `obsidian-typings` 6.69.0 dropped both because Obsidian 1.16.2's `app.js` holds neither. L4 asks whether Obsidian
@@ -513,9 +516,10 @@ real-bridge pattern) are now closed. A few affordances worth knowing:
     `obsidian-typings` 6.39.0 — the first release whose public chain reaches a 1.14.x build — only the catalyst
     typings declared it, so L1 / L4 kept it off the surface. It took the route `Setting.setIcon` took: declared
     upstream first, implemented here only once a consumer-visible release carried the declaration.
-  - Neither conformance test covers any of this: `Platform` is a `const`, so `conformance.test.ts` checks only that
-    the export exists, and `obsidian-typings-conformance.test.ts` walks classes, which is why nothing was ever going
-    to surface the gap.
+  - **`obsidian-typings-conformance.test.ts` compares the member NAMES with `PlatformEx` in both directions**
+    (2026-12-24), so a typings upgrade that adds or drops one goes red. It cannot see a changed VALUE or derivation:
+    1.16.x's `canSplit` and `canExportPdf` had both drifted unnoticed, so read the whole `Platform` literal in `app.js`
+    when that test fails or a new Obsidian is tracked.
 
 - **Attachment-path resolution is modeled end to end** (added 2026-07-28) — anything calling
   `@mnaoumov/obsidian-lib`'s `getAttachmentFilePath` / `getAttachmentFolderPath` / `isAtProperAttachmentPath`
