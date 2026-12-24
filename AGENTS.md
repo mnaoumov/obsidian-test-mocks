@@ -1222,6 +1222,9 @@ real-bridge pattern) are now closed. A few affordances worth knowing:
   (2026-12-24, read in Obsidian 1.16.2's `app.js`). So `getOrder()` of a view whose order was never set answers a new
   `['file.name']`, not `[]`, `getSort()` a new `[]`, and a progress bar's `getValue()` answers `undefined` until
   `setValue`, which clamps to 0-100.
+  - **The progress bar is two elements, and the width is on the inner one** (same read): `progressBar` is a
+    `setting-progress-bar` div holding `lineEl`, a `setting-progress-bar-inner` div whose `style.width` `setValue`
+    writes. There is no `data-value` attribute, and `setVisibility(visible)` sets `progressBar.hidden`.
 
 - **`setTooltip` writes what Obsidian writes, and the four component `setTooltip`s go through it** (2026-11-05, read
   in Obsidian 1.14.4's and 1.15.0's `app.js`, which agree). It was a no-op, so a test could not see a tooltip a

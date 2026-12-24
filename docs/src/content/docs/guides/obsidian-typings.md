@@ -73,7 +73,7 @@ your Vitest or Jest `setupFiles` — the members work without them.
 | `ObjectValue` | `data`, `getInsensitive`, `lazyEvaluator`, `valuesRaw` |
 | `PopoverSuggest` | `isOpen` |
 | `PrimitiveValue` | `data` |
-| `ProgressBarComponent` | `progressBar`, `value` |
+| `ProgressBarComponent` | `lineEl`, `progressBar`, `setVisibility`, `value` |
 | `RegExpValue` | `regexp` |
 | `RenderContext` | `app`, `renderExternalLink`, `renderFileLink`, `renderTag` |
 | `SecretComponent` | `changeCallback` |

@@ -17,14 +17,19 @@ const MAX_VALUE = 100;
 /**
  * Mock of Obsidian's `ProgressBarComponent`, a progress bar whose value is a percentage.
  *
- * The value is tracked in memory and mirrored onto {@link ProgressBarComponent.progressBar} as its `width` style
- * and `data-value` attribute, so a test can read it back from the element.
+ * As in Obsidian, a `setting-progress-bar` element holds a `setting-progress-bar-inner` line, and the value is
+ * mirrored onto the line, {@link ProgressBarComponent.lineEl}, as its `width` style.
  */
 export class ProgressBarComponent extends ValueComponent<number> {
   /**
-   * The bar element whose width reflects the progress.
+   * The line element inside {@link ProgressBarComponent.progressBar}, whose width reflects the progress.
    */
-  public progressBar: HTMLElement;
+  public lineEl: HTMLDivElement;
+
+  /**
+   * The outer bar element, which holds {@link ProgressBarComponent.lineEl}.
+   */
+  public progressBar: HTMLDivElement;
 
   /**
    * The progress last set with {@link ProgressBarComponent.setValue}. Unset until then, as in Obsidian.
@@ -38,7 +43,8 @@ export class ProgressBarComponent extends ValueComponent<number> {
    */
   public constructor(containerEl: HTMLElement) {
     super();
-    this.progressBar = containerEl.createDiv();
+    this.progressBar = containerEl.createDiv('setting-progress-bar');
+    this.lineEl = this.progressBar.createDiv('setting-progress-bar-inner');
     const self = strictProxy(this);
     self.constructor3__(containerEl);
     return self;
@@ -94,7 +100,7 @@ export class ProgressBarComponent extends ValueComponent<number> {
   }
 
   /**
-   * Sets the progress, updating the bar's width and its `data-value` attribute.
+   * Sets the progress, updating the width of {@link ProgressBarComponent.lineEl}.
    *
    * @param value - The progress amount. As in Obsidian, it is clamped to between 0 and 100.
    * @returns This component, for chaining.
@@ -102,8 +108,18 @@ export class ProgressBarComponent extends ValueComponent<number> {
   public override setValue(value: number): this {
     const clampedValue = clamp(value, 0, MAX_VALUE);
     this.value = clampedValue;
-    this.progressBar.style.width = `${String(clampedValue)}%`;
-    this.progressBar.dataset['value'] = String(clampedValue);
+    this.lineEl.style.width = `${String(clampedValue)}%`;
+    return this;
+  }
+
+  /**
+   * Shows or hides the progress bar, through the `hidden` property of {@link ProgressBarComponent.progressBar}.
+   *
+   * @param visible - Whether the progress bar is visible.
+   * @returns This component, for chaining.
+   */
+  public setVisibility(visible: boolean): this {
+    this.progressBar.hidden = !visible;
     return this;
   }
 }
