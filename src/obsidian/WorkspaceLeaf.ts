@@ -74,6 +74,11 @@ export class WorkspaceLeaf extends WorkspaceItem {
   public readonly app__: App;
 
   /**
+   * The linked-view group the leaf is in, or `null` when it is in none.
+   */
+  public group: null | string = null;
+
+  /**
    * The hover popover currently shown for the leaf, or `null` when there is none.
    */
   public hoverPopover: HoverPopoverOriginal | null = null;
@@ -93,6 +98,11 @@ export class WorkspaceLeaf extends WorkspaceItem {
    * with no parent holds an empty strict proxy instead, which throws on any member access.
    */
   public override parent: WorkspaceMobileDrawerOriginal | WorkspaceTabsOriginal = createParentPlaceholder<WorkspaceMobileDrawerOriginal | WorkspaceTabsOriginal>();
+
+  /**
+   * Whether the leaf is pinned, as {@link WorkspaceLeaf.setPinned} last set it.
+   */
+  public pinned = false;
 
   /**
    * The tab header's close button, the last child of the header's inner element. As in Obsidian it carries the
@@ -144,6 +154,12 @@ export class WorkspaceLeaf extends WorkspaceItem {
   public view: ViewOriginal;
 
   /**
+   * Whether a {@link WorkspaceLeaf.setViewState} call is in progress. Obsidian's own guard: a call reached from inside
+   * another one is dropped.
+   */
+  public working = false;
+
+  /**
    * Mock-only: the file the leaf's view has loaded.
    *
    * @returns The file view's file, or `null` when the view is not a file view or has none.
@@ -153,11 +169,6 @@ export class WorkspaceLeaf extends WorkspaceItem {
   }
 
   private ephemeralState: Record<string, unknown> = {};
-  private group: null | string = null;
-  private pinned = false;
-
-  // Obsidian's own guard: a `setViewState` reached from inside another one is dropped.
-  private working = false;
 
   /**
    * Creates a leaf showing the empty view. Obsidian does not construct leaves publicly; use

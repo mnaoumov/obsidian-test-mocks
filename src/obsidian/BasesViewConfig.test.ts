@@ -104,9 +104,12 @@ describe('BasesViewConfig', () => {
   });
 
   describe('getOrder/setOrder', () => {
-    it('should default to empty array', () => {
+    it('should leave order unset and answer a new list holding only the file name', () => {
       const config = BasesViewConfig.create__('', '', 'test');
-      expect(config.getOrder()).toEqual([]);
+      expect(config.order).toBeUndefined();
+      expect(config.getOrder()).toEqual(['file.name']);
+      config.getOrder().pop();
+      expect(config.getOrder()).toEqual(['file.name']);
     });
 
     it('should return the set order', () => {
@@ -115,12 +118,14 @@ describe('BasesViewConfig', () => {
 
       config.setOrder(order);
       expect(config.getOrder()).toEqual(order);
+      expect(config.order).toBe(order);
     });
   });
 
   describe('getSort/setSort__', () => {
-    it('should default to empty array', () => {
+    it('should leave sort unset and answer an empty array', () => {
       const config = BasesViewConfig.create__('', '', 'test');
+      expect(config.sort).toBeUndefined();
       expect(config.getSort()).toEqual([]);
     });
 
@@ -130,6 +135,7 @@ describe('BasesViewConfig', () => {
 
       config.setSort__(sort);
       expect(config.getSort()).toEqual(sort);
+      expect(config.sort).toBe(sort);
     });
   });
 });

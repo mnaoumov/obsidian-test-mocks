@@ -43,18 +43,29 @@ export class SettingGroup {
   public groupEl: HTMLDivElement;
 
   /**
+   * The heading row, attached at the top of {@link SettingGroup.groupEl} only while it has a heading or a control.
+   */
+  public headerEl: HTMLDivElement;
+
+  /**
+   * The element in the heading row that holds the heading set with {@link SettingGroup.setHeading}.
+   */
+  public headerInnerEl: HTMLDivElement;
+
+  /**
    * The element the group's settings are added to.
    */
   public listEl: HTMLDivElement;
 
   /**
+   * The element the search inputs added with {@link SettingGroup.addSearch} are placed in.
+   */
+  public searchContainerEl: HTMLDivElement;
+
+  /**
    * The setting rows added with {@link SettingGroup.addSetting}, in order.
    */
   public settings: Setting[] = [];
-
-  private readonly headerEl: HTMLDivElement;
-  private readonly headerInnerEl: HTMLDivElement;
-  private readonly searchContainerEl: HTMLDivElement;
 
   /**
    * Creates the group inside `containerEl`, without a heading.

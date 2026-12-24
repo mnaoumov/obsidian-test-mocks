@@ -50,6 +50,11 @@ export class MarkdownEditView {
   public readonly type = 'source';
 
   /**
+   * The Markdown view that owns this mode.
+   */
+  public view: MarkdownView;
+
+  /**
    * The file open in the owning Markdown view.
    *
    * @returns The Markdown view's file; the mock throws when that view has no file.
@@ -63,8 +68,6 @@ export class MarkdownEditView {
   private isEditorInitialized = false;
 
   private scroll = 0;
-
-  private readonly view: MarkdownView;
 
   /**
    * Creates the edit mode of a Markdown view.

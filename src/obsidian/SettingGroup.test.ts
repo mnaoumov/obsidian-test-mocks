@@ -81,6 +81,7 @@ describe('SettingGroup', () => {
       group.addSearch(noop);
       expect(group.components[0]).toBeInstanceOf(SearchComponent);
       const searchContainerEl = group.groupEl.firstElementChild;
+      expect(searchContainerEl).toBe(group.searchContainerEl);
       expect(searchContainerEl?.hasClass('setting-group-search')).toBe(true);
       expect(searchContainerEl?.firstElementChild?.tagName).toBe('INPUT');
     });
@@ -108,8 +109,10 @@ describe('SettingGroup', () => {
       const group = SettingGroup.create__(createDiv());
       const result = group.setHeading('My Heading');
       const headerEl = group.groupEl.firstElementChild;
+      expect(headerEl).toBe(group.headerEl);
       expect(headerEl?.hasClass('setting-item-heading')).toBe(true);
       expect(headerEl?.textContent).toBe('My Heading');
+      expect(group.headerInnerEl.textContent).toBe('My Heading');
       expect(result).toBe(group);
     });
 

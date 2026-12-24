@@ -221,6 +221,7 @@ describe('WorkspaceLeaf', () => {
       const app = App.createConfigured__();
       const leaf = WorkspaceLeaf.create2__(app);
       expect(leaf.getGroup__()).toBeNull();
+      expect(leaf.group).toBeNull();
     });
 
     it('should set and return the group', () => {
@@ -228,6 +229,7 @@ describe('WorkspaceLeaf', () => {
       const leaf = WorkspaceLeaf.create2__(app);
       leaf.setGroup('my-group');
       expect(leaf.getGroup__()).toBe('my-group');
+      expect(leaf.group).toBe('my-group');
     });
 
     it('should trigger group-change with the new group', () => {
@@ -416,8 +418,11 @@ describe('WorkspaceLeaf', () => {
       app.viewRegistry.registerView('re-entrant', (leaf) => new ReEntrantView(WorkspaceLeaf.fromOriginalType3__(leaf)).asOriginalType2__());
       const leaf = WorkspaceLeaf.create2__(app);
 
-      await leaf.setViewState({ type: 're-entrant' });
+      const promise = leaf.setViewState({ type: 're-entrant' });
+      expect(leaf.working).toBe(true);
+      await promise;
 
+      expect(leaf.working).toBe(false);
       expect(leaf.getViewState().type).toBe('re-entrant');
     });
 
@@ -442,8 +447,10 @@ describe('WorkspaceLeaf', () => {
     it('should set pinned state', () => {
       const app = App.createConfigured__();
       const leaf = WorkspaceLeaf.create2__(app);
+      expect(leaf.pinned).toBe(false);
       leaf.setPinned(true);
       expect(leaf.isPinned__()).toBe(true);
+      expect(leaf.pinned).toBe(true);
     });
 
     it('should toggle pinned state', () => {

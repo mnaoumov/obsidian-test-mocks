@@ -33,10 +33,12 @@ import { join } from 'node:path';
 import process from 'node:process';
 import {
   createProgram,
+  getCombinedModifierFlags,
   isClassDeclaration,
   isInterfaceDeclaration,
   isModuleDeclaration,
   isStringLiteral,
+  ModifierFlags,
   parseJsonConfigFileContent,
   readConfigFile,
   resolveModuleName,
@@ -293,17 +295,20 @@ function buildContext(): SurfaceContext {
 }
 
 /**
- * Every member of a mock class, inherited and instance fields included.
+ * Every public member of a mock class, inherited and instance fields included.
  *
  * Read off the checker rather than the prototype on purpose: an instance field assigned in the
  * constructor (`App.appId`) never appears on the prototype, so a runtime `in` check would report it
  * unimplemented.
+ *
+ * A `private` or `protected` member is left out: no consumer can reach it, so it is an implementation
+ * detail that happens to share the internal's name, not an implementation of it (L8).
  */
 function declaredMemberNames(checker: TypeChecker, classSymbol: TsSymbol): Set<string> {
   const names = new Set<string>();
   for (const property of checker.getPropertiesOfType(checker.getDeclaredTypeOfSymbol(classSymbol))) {
     const name = property.getName();
-    if (name === 'prototype' || name.startsWith('__@')) {
+    if (name === 'prototype' || name.startsWith('__@') || isNonPublic(property)) {
       continue;
     }
     names.add(name);
@@ -314,6 +319,10 @@ function declaredMemberNames(checker: TypeChecker, classSymbol: TsSymbol): Set<s
 function hasFlag(flags: number, mask: number): boolean {
   // eslint-disable-next-line no-bitwise -- Bitwise flag check against the TypeScript compiler's SymbolFlags.
   return (flags & mask) !== 0;
+}
+
+function isNonPublic($symbol: TsSymbol): boolean {
+  return ($symbol.getDeclarations() ?? []).some((declaration) => hasFlag(getCombinedModifierFlags(declaration), ModifierFlags.NonPublicAccessibilityModifier));
 }
 
 function moduleExports(checker: TypeChecker, sourceFile: SourceFile): Map<string, TsSymbol> {
