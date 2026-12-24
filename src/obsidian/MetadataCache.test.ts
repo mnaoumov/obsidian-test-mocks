@@ -632,6 +632,13 @@ homepage: "[[Fm]]"
     });
   });
 
+  describe('initialized', () => {
+    it('should be true for a freshly built app', () => {
+      const app = App.createConfigured__();
+      expect(app.metadataCache.initialized).toBe(true);
+    });
+  });
+
   describe('onCleanCache', () => {
     it('should call back at once while the cache is clean', () => {
       const app = App.createConfigured__();

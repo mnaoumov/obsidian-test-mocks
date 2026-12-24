@@ -355,6 +355,10 @@ real-bridge pattern) are now closed. A few affordances worth knowing:
   does not have). To cover an unload before the cache is ready, raise `inProgressTaskCount`: callbacks queue in
   `onCleanCacheCallbacks` until it is `0` again and `finished` or `resolved` fires (or `checkCleanCache()` is called),
   which runs them first in first out, logging one that throws, as Obsidian does.
+  - **`MetadataCache.initialized` is `true` from construction** (2026-12-24, `_preload` in Obsidian 1.16.2's `app.js`,
+    which sets it right before the first `finished`). `ensureMetadataCacheReady` reads it first and awaits `finished`
+    while it is `false`. The mock has no preload and triggers no `finished` of its own, so a test that sets it to
+    `false` must set it back and trigger `finished` itself.
 - **`Vault.getAvailablePath` de-duplicates**, folder renames cascade to descendants, and
   `createFolder('a/b')` creates/links intermediate ancestors.
 - **The vault refuses what Obsidian refuses** (2026-09-17, measured on a real Obsidian 1.14.2): `create` /

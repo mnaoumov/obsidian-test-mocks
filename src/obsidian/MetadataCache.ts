@@ -57,6 +57,14 @@ export class MetadataCache extends Events {
   public fileCache: Record<string, FileCacheEntry> = {};
 
   /**
+   * Whether the initial load of the cache has finished. Obsidian starts it as `false` and sets it to `true` right
+   * before it triggers `finished` for the first time. The mock has no initial load, so it is `true` from construction
+   * and no `finished` is triggered. To simulate a still-loading Obsidian, set it to `false`; to end the load, set it
+   * back to `true` and trigger `finished`.
+   */
+  public initialized = true;
+
+  /**
    * The number of indexing tasks in progress. The mock indexes synchronously, so it stays `0` unless a test raises it
    * to hold {@link MetadataCache.onCleanCache} callbacks, as a still-indexing Obsidian would.
    */
