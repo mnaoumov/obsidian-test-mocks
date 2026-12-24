@@ -64,7 +64,7 @@ L6. **`castTo<T>()` for type bridging** (intentionally allows `as unknown as T` 
 
 L7. **`DataAdapter` is an interface.** In `obsidian.d.ts`, `DataAdapter` is an interface, not a class. `FileSystemAdapter` and `CapacitorAdapter` implement it. The shared in-memory filesystem lives in `src/internal/in-memory-adapter.ts`.
 
-L8. **Fields that shadow obsidian-typings.** When `obsidian-typings` declares a field as public (e.g. `Events._`, `Component._loaded`) but `obsidian.d.ts` does not, the mock implements it **public, under that exact name** — leading underscore included — per L4, and uses `castTo` where needed for type compatibility. Keep such a field private only when nothing outside the class needs it and no consumer reads it through the `obsidian-typings` types; a private field is then an implementation detail rather than a mocked member, and does not count as implementing it.
+L8. **Fields that shadow obsidian-typings.** When `obsidian-typings` declares a field as public (e.g. `Events._`, `Component._loaded`) but `obsidian.d.ts` does not, the mock implements it **public, under that exact name** — leading underscore included — per L4, and uses `castTo` where needed for type compatibility. Keep such a field private only when nothing outside the class needs it and no consumer reads it through the `obsidian-typings` types; a private field is then an implementation detail rather than a mocked member, and does not count as implementing it. `scripts/helpers/obsidian-typings-surface.ts` enforces that half (2026-12-24): it skips `private` and `protected` mock members, so a member declared by `obsidian-typings` and kept non-public lands in the unimplemented inventory and turns `obsidian-typings-conformance.test.ts` red.
 
 L9. **`strictProxy` constructors with `constructor__()` hooks.** Every mock class (including abstract classes) must use `strictProxy(this)` in its constructor and provide a spyable `constructorN__()` method. The pattern is: `constructor(args) { /* init */ const self = strictProxy(this); self.constructorN__(args); return self; }` with a corresponding `public constructorN__(_args): void { noop(); }`. The `strictProxy()` call prevents access to unmocked properties. The `constructorN__()` method enables spying on construction via `vi.spyOn(Class.prototype, 'constructorN__')`. Numbering follows inheritance depth: a root class uses `constructor__()`, its child uses `constructor2__()`, grandchild `constructor3__()`, etc. — each class in the chain gets the next available number.
 
@@ -1213,6 +1213,11 @@ real-bridge pattern) are now closed. A few affordances worth knowing:
   it for an omitted duration made `Notice.duration__` answer the same for "hide after the default" and "stay until
   dismissed" — a consumer that dropped the duration of a notice meant to stay could not catch it. Only `undefined`
   takes the default; an explicit `0` is still recorded as `0`.
+
+- **An unset `BasesViewConfig.order` / `sort` and `ProgressBarComponent.value` are `undefined`, as in the app**
+  (2026-12-24, read in Obsidian 1.16.2's `app.js`). So `getOrder()` of a view whose order was never set answers a new
+  `['file.name']`, not `[]`, `getSort()` a new `[]`, and a progress bar's `getValue()` answers `undefined` until
+  `setValue`, which clamps to 0-100.
 
 - **`setTooltip` writes what Obsidian writes, and the four component `setTooltip`s go through it** (2026-11-05, read
   in Obsidian 1.14.4's and 1.15.0's `app.js`, which agree). It was a no-op, so a test could not see a tooltip a

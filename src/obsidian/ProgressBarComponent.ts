@@ -6,9 +6,13 @@
 
 import type { ProgressBarComponent as ProgressBarComponentOriginal } from 'obsidian';
 
+import { clamp } from '../globals/Math.ts';
+import { castTo } from '../internal/castTo.ts';
 import { noop } from '../internal/noop.ts';
 import { strictProxy } from '../internal/strict-proxy.ts';
 import { ValueComponent } from './ValueComponent.ts';
+
+const MAX_VALUE = 100;
 
 /**
  * Mock of Obsidian's `ProgressBarComponent`, a progress bar whose value is a percentage.
@@ -22,10 +26,13 @@ export class ProgressBarComponent extends ValueComponent<number> {
    */
   public progressBar: HTMLElement;
 
-  private value = 0;
+  /**
+   * The progress last set with {@link ProgressBarComponent.setValue}. Unset until then, as in Obsidian.
+   */
+  public value?: number;
 
   /**
-   * Creates the progress bar inside `containerEl`, starting at `0`.
+   * Creates the progress bar inside `containerEl`, with no value set.
    *
    * @param containerEl - The element to create the progress bar in.
    */
@@ -79,22 +86,24 @@ export class ProgressBarComponent extends ValueComponent<number> {
   /**
    * Gets the current progress.
    *
-   * @returns The progress amount, between 0 and 100.
+   * @returns The progress amount, between 0 and 100. As in Obsidian, it is `undefined` until
+   * {@link ProgressBarComponent.setValue} is called, although the declared type does not say so.
    */
   public override getValue(): number {
-    return this.value;
+    return castTo<number>(this.value);
   }
 
   /**
    * Sets the progress, updating the bar's width and its `data-value` attribute.
    *
-   * @param value - The progress amount, between 0 and 100.
+   * @param value - The progress amount. As in Obsidian, it is clamped to between 0 and 100.
    * @returns This component, for chaining.
    */
   public override setValue(value: number): this {
-    this.value = value;
-    this.progressBar.style.width = `${String(value)}%`;
-    this.progressBar.dataset['value'] = String(value);
+    const clampedValue = clamp(value, 0, MAX_VALUE);
+    this.value = clampedValue;
+    this.progressBar.style.width = `${String(clampedValue)}%`;
+    this.progressBar.dataset['value'] = String(clampedValue);
     return this;
   }
 }

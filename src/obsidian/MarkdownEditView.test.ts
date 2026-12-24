@@ -30,6 +30,11 @@ describe('MarkdownEditView', () => {
     expect(editView.app).toBeDefined();
   });
 
+  it('should expose the Markdown view that owns it', () => {
+    const mdView = MarkdownView.create2__(WorkspaceLeaf.create2__(App.createConfigured__()));
+    expect(MarkdownEditView.create__(mdView).view).toBe(mdView);
+  });
+
   it('should be the source mode', () => {
     const editView = createEditView();
     expect(editView.type).toBe('source');

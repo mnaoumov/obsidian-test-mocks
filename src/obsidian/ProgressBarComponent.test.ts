@@ -18,9 +18,10 @@ describe('ProgressBarComponent', () => {
   });
 
   describe('getValue', () => {
-    it('should default to 0', () => {
+    it('should be unset until a value is set', () => {
       const comp = ProgressBarComponent.create__(createDiv());
-      expect(comp.getValue()).toBe(0);
+      expect(comp.value).toBeUndefined();
+      expect(comp.getValue()).toBeUndefined();
     });
   });
 
@@ -29,6 +30,17 @@ describe('ProgressBarComponent', () => {
       const comp = ProgressBarComponent.create__(createDiv());
       comp.setValue(TEST_VALUE);
       expect(comp.getValue()).toBe(TEST_VALUE);
+      expect(comp.value).toBe(TEST_VALUE);
+    });
+
+    it.each([
+      [-1, 0],
+      [101, 100]
+    ])('should clamp %d to %d', (value, expected) => {
+      const comp = ProgressBarComponent.create__(createDiv());
+      comp.setValue(value);
+      expect(comp.value).toBe(expected);
+      expect(comp.progressBar.style.width).toBe(`${String(expected)}%`);
     });
 
     it('should update progressBar style width', () => {

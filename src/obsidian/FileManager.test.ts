@@ -218,6 +218,18 @@ describe('FileManager', () => {
     });
   });
 
+  describe('loadTemplate', () => {
+    it('should read a template with or without the extension', async () => {
+      const app = createApp({ 'Templates/Daily.md': 'daily' });
+      await expect(app.fileManager.loadTemplate('Templates/Daily')).resolves.toBe('daily');
+      await expect(app.fileManager.loadTemplate('Templates/Daily.md')).resolves.toBe('daily');
+    });
+
+    it('should answer null when there is no such template', async () => {
+      await expect(createApp().fileManager.loadTemplate('Templates/Missing')).resolves.toBeNull();
+    });
+  });
+
   describe('processFrontMatter', () => {
     it('should parse existing frontmatter and pass it to the callback', async () => {
       const app = createApp({ 'note.md': '---\ntitle: Hello\n---\nBody' });

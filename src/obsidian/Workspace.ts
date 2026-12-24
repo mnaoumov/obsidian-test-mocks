@@ -94,6 +94,10 @@ export class Workspace extends Events {
    */
   public activeTabGroup: null | WorkspaceTabs = null;
   /**
+   * The app the workspace belongs to.
+   */
+  public app: App;
+  /**
    * The workspace's root element.
    */
   public containerEl: HTMLElement;
@@ -154,8 +158,6 @@ export class Workspace extends Events {
    * The main area's root split.
    */
   public rootSplit: WorkspaceRoot;
-
-  private readonly app: App;
 
   private isUpdateLayoutQueued = false;
   private lastActiveTime = 0;

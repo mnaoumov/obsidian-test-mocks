@@ -17,6 +17,9 @@ import { noop } from '../internal/noop.ts';
 import { strictProxy } from '../internal/strict-proxy.ts';
 import { NullValue } from './NullValue.ts';
 
+// What Obsidian displays in a view whose order was never set.
+const DEFAULT_ORDER: readonly BasesPropertyIdOriginal[] = ['file.name'];
+
 /**
  * Mock of Obsidian's `BasesViewConfig`: the in-memory form of one entry in a Bases file's `views` section.
  *
@@ -27,10 +30,21 @@ export class BasesViewConfig {
    * The user-facing name of the view.
    */
   public name: string;
+
+  /**
+   * The properties the view displays, in order. Unset until {@link BasesViewConfig.setOrder} is called, while
+   * {@link BasesViewConfig.getOrder} answers with Obsidian's default.
+   */
+  public order?: BasesPropertyIdOriginal[];
+
+  /**
+   * The properties the view's results are sorted by. Unset until {@link BasesViewConfig.setSort__} is called, while
+   * {@link BasesViewConfig.getSort} answers with an empty list.
+   */
+  public sort?: BasesSortConfigOriginal[];
+
   private readonly config = new Map<string>();
   private readonly displayNames = new Map<BasesPropertyIdOriginal, string>();
-  private order: BasesPropertyIdOriginal[] = [];
-  private sort: BasesSortConfigOriginal[] = [];
 
   /**
    * Creates an empty view configuration.
@@ -137,19 +151,20 @@ export class BasesViewConfig {
   /**
    * Gets the ordered list of properties the view displays, such as a table's visible columns.
    *
-   * @returns The order last set with {@link BasesViewConfig.setOrder}, initially empty.
+   * @returns The order last set with {@link BasesViewConfig.setOrder}, or a new list holding only `file.name` when
+   * none is set, as in Obsidian.
    */
   public getOrder(): BasesPropertyIdOriginal[] {
-    return this.order;
+    return this.order ?? [...DEFAULT_ORDER];
   }
 
   /**
    * Gets the view's sort configuration.
    *
-   * @returns The sort last set with {@link BasesViewConfig.setSort__}, initially empty.
+   * @returns The sort last set with {@link BasesViewConfig.setSort__}, or a new empty list when none is set.
    */
   public getSort(): BasesSortConfigOriginal[] {
-    return this.sort;
+    return this.sort ?? [];
   }
 
   /**

@@ -64,11 +64,17 @@ const NO_BREAK_SPACE = '\u{A0}';
  */
 export class FileManager {
   /**
+   * The app whose vault the manager operates on.
+   */
+  public app: App;
+
+  /**
    * Creates a file manager bound to an app. Use {@link FileManager.create__} from tests.
    *
    * @param app - The app whose vault the manager operates on.
    */
-  protected constructor(private readonly app: App) {
+  protected constructor(app: App) {
+    this.app = app;
     const self = strictProxy(this);
     self.constructor__(app);
     return self;
@@ -216,6 +222,23 @@ export class FileManager {
   }
 
   /**
+   * Reads a template note, trying the path as given and then with the `.md` extension added.
+   *
+   * @param templatePath - The template's path, with or without the extension.
+   * @returns A promise with the template's text, or with `null` when neither file exists.
+   */
+  public async loadTemplate(templatePath: string): Promise<null | string> {
+    const normalizedPath = normalizePath(templatePath);
+    for (const path of [normalizedPath, `${normalizedPath}.${MARKDOWN_EXTENSION}`]) {
+      const file = this.app.vault.getFileByPath(path);
+      if (file) {
+        return await this.app.vault.cachedRead(file);
+      }
+    }
+    return null;
+  }
+
+  /**
    * Atomically reads, modifies and saves a note's frontmatter.
    *
    * The mock reads the note from the vault, parses its leading `---` block as YAML (an empty object when there is
@@ -350,17 +373,6 @@ export class FileManager {
       folder = existing instanceof TFolder ? existing : await vault.createFolder(folderPath);
     }
     return await vault.create(folder.getParentPrefix() + path.slice(slashIndex + 1), content);
-  }
-
-  private async loadTemplate(templatePath: string): Promise<null | string> {
-    const normalizedPath = normalizePath(templatePath);
-    for (const path of [normalizedPath, `${normalizedPath}.${MARKDOWN_EXTENSION}`]) {
-      const file = this.app.vault.getFileByPath(path);
-      if (file) {
-        return await this.app.vault.cachedRead(file);
-      }
-    }
-    return null;
   }
 }
 
