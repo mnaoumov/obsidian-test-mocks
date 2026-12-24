@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## 9.1.0
+
+This release has 1 new feature and 1 documentation change. 2 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
+
+### New
+
+- **metadata-cache:** mock initialized
+
+### Documentation
+
+- **changelog:** link issue references
+
 ## 9.0.0
 
 This release has 1 breaking change, 1 new feature, 2 fixes and 2 documentation changes. 10 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
