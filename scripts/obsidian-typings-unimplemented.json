@@ -516,7 +516,6 @@
   "MetadataCache.getLinks",
   "MetadataCache.getTags",
   "MetadataCache.initialize",
-  "MetadataCache.initialized",
   "MetadataCache.isUnresolved",
   "MetadataCache.isUserIgnored",
   "MetadataCache.iterateAllRefs",
