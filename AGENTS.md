@@ -462,16 +462,16 @@ real-bridge pattern) are now closed. A few affordances worth knowing:
     such listener, so do not go looking for it there. The listener is attached when the input is created, before the
     `addText` callback runs, which is why a listener a consumer adds to the input itself cannot get in ahead of it.
 
-- **`Platform` carries nineteen members beyond the thirteen `obsidian.d.ts` declares** (2026-09-18, read in Obsidian
+- **`Platform` carries eighteen members beyond the thirteen `obsidian.d.ts` declares** (2026-09-18, read in Obsidian
   1.14.2's `app.js` — the literal at `:48126-48170`, the desktop bootstrap that fills it at `:229307-229316`). All
-  nineteen are real Obsidian internals `obsidian-typings` declares as `PlatformEx`, so per L4 each takes its real name
+  eighteen are real Obsidian internals `obsidian-typings` declares as `PlatformEx`, so per L4 each takes its real name
   with no `__` suffix.
   - **`hasPhysicalKeyboard` is `true`**, the honest default beside `isDesktopApp: true`: the desktop bootstrap sets
     it, the emulate-mobile path resets it to `false`, and mobile detects it asynchronously — the `false` the app's
     own literal starts from is a pre-bootstrap placeholder no running app is observed in. **Set it to `false` to
     drive the affordances Obsidian gates on a soft keyboard**, of which `Setting.addText`'s `Enter`-blur is the one
     modeled so far; restore it afterwards, as `Keymap`'s suite does for `isMacOS`.
-  - **All seven `can*` members are getters**, each re-evaluating Obsidian's own derivation on every read, which is how
+  - **All eight `can*` members are getters**, each re-evaluating Obsidian's own derivation on every read, which is how
     Obsidian writes them too — so flipping a flag in a test moves them, instead of freezing an answer at import time.
     Restore the flag afterwards, as `Keymap`'s suite does for `isMacOS`:
 
@@ -484,10 +484,13 @@ real-bridge pattern) are now closed. A few affordances worth knowing:
     | `canDisplayRibbon` | `!isPhone` | `isPhone` |
     | `canSplit` | `!isPhone` | `isPhone` |
     | `canStackTabs` | `!isPhone` | `isPhone` |
+    | `canUseSystemTrash` | `!isAndroidApp` | `isAndroidApp` |
 
     **`supportsIndexedDb` is a getter** for a different reason: it reports whatever `window.indexedDB` the test
     environment actually has. That one IS a departure — Obsidian evaluates it once at startup — taken so that a
-    suite which stubs or removes `indexedDB` is believed.
+    suite which stubs or removes `indexedDB` is believed. **That is the rule for a member whose honest value is a live
+    environment fact**; a frozen constant is for one the environment has no answer to (`build`, `manufacturer`,
+    `model`) or one where the mock deliberately asserts a platform (`isWin`, `isDesktopApp`).
   - **`version` is a getter returning `apiVersion`**, not a copy of it, so the two cannot drift and there is exactly
     one place to bump.
   - **`build` is `''`, deliberately, and it is the one member that asserts something a running app would not.**
@@ -502,24 +505,10 @@ real-bridge pattern) are now closed. A few affordances worth knowing:
     runner would now need `node:os` shimmed.
   - **`mobileSoftKeyboardVisible` is `false`, `manufacturer` and `model` are `''`** — the values the desktop bundle
     leaves them at, since nothing outside the mobile app ever assigns them.
-  - **`mobileDeviceHeight` is a getter over `window.innerHeight`, and `mobileKeyboardHeight` is `0`** (decided
-    2026-09-18). Both are mobile-only and — unlike `manufacturer`, `model` and `build` — appear **nowhere** in the
-    desktop bundle, neither in the literal nor in the bootstrap, so a running desktop Obsidian answers `undefined`
-    for both where `PlatformEx` types them `number`. They are carried anyway, each over the only source that is not
-    an invention: `mobileDeviceHeight` reads real environment state, so a suite that resizes the window is believed
-    rather than answered from a frozen constant, and `mobileKeyboardHeight` is DERIVED from
-    `mobileSoftKeyboardVisible: false` — a keyboard that is not visible has height `0` — rather than asserted.
-    Assign a real height to either to simulate mobile, and restore it afterwards, as `Keymap`'s suite does for
-    `isMacOS`. **Two costs were accepted here rather than missed:**
-    1. `window.innerHeight` is a browser VIEWPORT, not a device screen; on a real phone the two differ by the status
-       and navigation bars. `window.screen.height` is the closer analogue to a *device* height and is `0` in jsdom,
-       which is why it is not the source. Assert `mobileDeviceHeight` against `window.innerHeight`, never against
-       jsdom's `768`.
-    2. This is the SECOND getter-over-the-environment of the `supportsIndexedDb` kind, and two is where it stops
-       being one exception. **Treat it as the rule from here: a member whose honest value is a live environment fact
-       is a getter over that fact**, so a suite that changes the environment is believed. The reverse now needs the
-       reason: a member answered from a frozen constant is one where the environment has no answer (`build`,
-       `manufacturer`, `model`) or where the mock is deliberately asserting a platform (`isWin`, `isDesktopApp`).
+  - **A member `PlatformEx` declares but `app.js` never names is not carried** (2026-12-24). The mock had
+    `mobileDeviceHeight` and `mobileKeyboardHeight` on the typings' word alone, over values it derived itself, until
+    `obsidian-typings` 6.69.0 dropped both because Obsidian 1.16.2's `app.js` holds neither. L4 asks whether Obsidian
+    has the member, so check `app.js` before adding one, and report a declaration with nothing behind it upstream.
   - **`canOpenExternalFiles` arrived last** (2026-10-05). The app's literal carried it all along, but until
     `obsidian-typings` 6.39.0 — the first release whose public chain reaches a 1.14.x build — only the catalyst
     typings declared it, so L1 / L4 kept it off the surface. It took the route `Setting.setIcon` took: declared

@@ -47,7 +47,7 @@ your Vitest or Jest `setupFiles` — the members work without them.
 | `AbstractInputSuggest` | `selectCb`, `textInputEl` |
 | `AbstractTextComponent` | `changeCallback` |
 | `App` | `appId`, `changeTheme`, `fixFileLinks`, `getTheme`, `isMobile`, `plugins`, `setTheme`, `viewRegistry` |
-| `BasesViewConfig` | `setOrder` |
+| `BasesViewConfig` | `order`, `setOrder`, `sort` |
 | `ButtonComponent` | `setLoading` |
 | `ColorComponent` | `changeCallback`, `colorPickerEl` |
 | `Component` | `_children`, `_events`, `_loaded` |
@@ -57,7 +57,7 @@ your Vitest or Jest `setupFiles` — the members work without them.
 | `Editor` | `cm` |
 | `Events` | `_` |
 | `ExtraButtonComponent` | `changeCallback` |
-| `FileManager` | `app` |
+| `FileManager` | `app`, `loadTemplate` |
 | `FileValue` | `app`, `file`, `getBacklinks`, `getEmbeds`, `getLinks`, `getProps`, `getTags` |
 | `FileView` | `loadFile` |
 | `LinkValue` | `app`, `display`, `resolve`, `sourcePath` |
@@ -73,13 +73,14 @@ your Vitest or Jest `setupFiles` — the members work without them.
 | `ObjectValue` | `data`, `getInsensitive`, `lazyEvaluator`, `valuesRaw` |
 | `PopoverSuggest` | `isOpen` |
 | `PrimitiveValue` | `data` |
-| `ProgressBarComponent` | `progressBar` |
+| `ProgressBarComponent` | `progressBar`, `value` |
 | `RegExpValue` | `regexp` |
 | `RenderContext` | `app`, `renderExternalLink`, `renderFileLink`, `renderTag` |
+| `SecretComponent` | `changeCallback` |
 | `Setting` | `disabled`, `iconEl`, `rowClick`, `setAction`, `setIcon`, `setNavigable`, `setNoInfo`, `setRowClick`, `setVisibility` |
-| `SettingGroup` | `components`, `controlEl`, `groupEl`, `headerEl`, `headerInnerEl` |
+| `SettingGroup` | `components`, `controlEl`, `groupEl`, `headerEl`, `headerInnerEl`, `searchContainerEl`, `settings` |
 | `SettingTab` | `renderTab` |
-| `SliderComponent` | `changeCallback` |
+| `SliderComponent` | `changeCallback`, `displayFormat`, `instant` |
 | `SuggestModal` | `instructionsEl` |
 | `TAbstractFile` | `deleted` |
 | `TagValue` | `tagMatches` |
