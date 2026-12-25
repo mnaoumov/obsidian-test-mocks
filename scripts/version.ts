@@ -52,17 +52,19 @@ const DEFAULT_PREID = 'beta';
  */
 const NO_CHANGELOG_EDITING_FLAG = '--no-changelog-editing';
 
-enum VersionUpdateType {
-  Invalid = 'invalid',
-  Major = 'major',
-  Manual = 'manual',
-  Minor = 'minor',
-  Patch = 'patch',
-  PreMajor = 'premajor',
-  PreMinor = 'preminor',
-  PrePatch = 'prepatch',
-  PreRelease = 'prerelease'
-}
+const VersionUpdateType = {
+  Invalid: 'invalid',
+  Major: 'major',
+  Manual: 'manual',
+  Minor: 'minor',
+  Patch: 'patch',
+  PreMajor: 'premajor',
+  PreMinor: 'preminor',
+  PrePatch: 'prepatch',
+  PreRelease: 'prerelease'
+} as const;
+
+type VersionUpdateType = (typeof VersionUpdateType)[keyof typeof VersionUpdateType];
 
 async function addGitTag(newVersion: string): Promise<void> {
   await execFromRoot(`git tag -a ${newVersion} -m ${newVersion} --force`, { isQuiet: true });
