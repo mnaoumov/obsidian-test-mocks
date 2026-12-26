@@ -216,11 +216,10 @@ describe('WorkspaceLeaf', () => {
     });
   });
 
-  describe('getGroup__() / setGroup()', () => {
+  describe('group / setGroup()', () => {
     it('should return null by default', () => {
       const app = App.createConfigured__();
       const leaf = WorkspaceLeaf.create2__(app);
-      expect(leaf.getGroup__()).toBeNull();
       expect(leaf.group).toBeNull();
     });
 
@@ -228,7 +227,6 @@ describe('WorkspaceLeaf', () => {
       const app = App.createConfigured__();
       const leaf = WorkspaceLeaf.create2__(app);
       leaf.setGroup('my-group');
-      expect(leaf.getGroup__()).toBe('my-group');
       expect(leaf.group).toBe('my-group');
     });
 
@@ -259,7 +257,7 @@ describe('WorkspaceLeaf', () => {
       pinnedLeaf.setGroup('my-group');
       pinnedLeaf.setPinned(true);
       leaf.setGroup('my-group');
-      expect(leaf.isPinned__()).toBe(true);
+      expect(leaf.pinned).toBe(true);
     });
 
     it('should keep a pinned leaf pinned when it leaves a group', () => {
@@ -268,8 +266,8 @@ describe('WorkspaceLeaf', () => {
       leaf.setGroup('my-group');
       leaf.setPinned(true);
       leaf.setGroup(null);
-      expect(leaf.isPinned__()).toBe(true);
-      expect(leaf.getGroup__()).toBeNull();
+      expect(leaf.pinned).toBe(true);
+      expect(leaf.group).toBeNull();
     });
   });
 
@@ -400,7 +398,7 @@ describe('WorkspaceLeaf', () => {
 
       await leaf.setViewState({ group: other.asOriginalType3__(), type: UNREGISTERED_VIEW_TYPE });
 
-      expect(leaf.getGroup__()).toBe('shared');
+      expect(leaf.group).toBe('shared');
     });
 
     it('should ask the workspace to update the layout when the view is rebuilt', async () => {
@@ -437,11 +435,11 @@ describe('WorkspaceLeaf', () => {
     });
   });
 
-  describe('isPinned__() / setPinned() / togglePinned()', () => {
+  describe('pinned / setPinned() / togglePinned()', () => {
     it('should not be pinned by default', () => {
       const app = App.createConfigured__();
       const leaf = WorkspaceLeaf.create2__(app);
-      expect(leaf.isPinned__()).toBe(false);
+      expect(leaf.pinned).toBe(false);
     });
 
     it('should set pinned state', () => {
@@ -449,7 +447,6 @@ describe('WorkspaceLeaf', () => {
       const leaf = WorkspaceLeaf.create2__(app);
       expect(leaf.pinned).toBe(false);
       leaf.setPinned(true);
-      expect(leaf.isPinned__()).toBe(true);
       expect(leaf.pinned).toBe(true);
     });
 
@@ -457,9 +454,9 @@ describe('WorkspaceLeaf', () => {
       const app = App.createConfigured__();
       const leaf = WorkspaceLeaf.create2__(app);
       leaf.togglePinned();
-      expect(leaf.isPinned__()).toBe(true);
+      expect(leaf.pinned).toBe(true);
       leaf.togglePinned();
-      expect(leaf.isPinned__()).toBe(false);
+      expect(leaf.pinned).toBe(false);
     });
 
     it('should trigger pinned-change with the new flag and request a layout save', () => {
@@ -482,10 +479,10 @@ describe('WorkspaceLeaf', () => {
       leaf1.setGroup('my-group');
       leaf2.setGroup('my-group');
       leaf1.setPinned(true);
-      expect(leaf2.isPinned__()).toBe(true);
-      expect(outsider.isPinned__()).toBe(false);
+      expect(leaf2.pinned).toBe(true);
+      expect(outsider.pinned).toBe(false);
       leaf2.setPinned(false);
-      expect(leaf1.isPinned__()).toBe(false);
+      expect(leaf1.pinned).toBe(false);
     });
   });
 
@@ -664,7 +661,7 @@ describe('WorkspaceLeaf', () => {
 
       await leaf.openFile(ensureNonNullable(app.vault.getFileByPath('note.md')), { group: other.asOriginalType3__() });
 
-      expect(leaf.getGroup__()).toBe('shared');
+      expect(leaf.group).toBe('shared');
     });
   });
 
@@ -727,7 +724,7 @@ describe('WorkspaceLeaf', () => {
       const leaf2 = WorkspaceLeaf.create2__(app);
       leaf1.setGroup('shared');
       leaf2.setGroupMember(leaf1);
-      expect(leaf2.getGroup__()).toBe('shared');
+      expect(leaf2.group).toBe('shared');
     });
 
     it('should first put a leaf in no group into a new one', () => {
@@ -735,15 +732,15 @@ describe('WorkspaceLeaf', () => {
       const leaf1 = WorkspaceLeaf.create2__(app);
       const leaf2 = WorkspaceLeaf.create2__(app);
       leaf2.setGroupMember(leaf1);
-      expect(leaf1.getGroup__()).toMatch(/^[\da-f]{16}$/u);
-      expect(leaf2.getGroup__()).toBe(leaf1.getGroup__());
+      expect(leaf1.group).toMatch(/^[\da-f]{16}$/u);
+      expect(leaf2.group).toBe(leaf1.group);
     });
 
     it('should do nothing when given the leaf itself', () => {
       const app = App.createConfigured__();
       const leaf = WorkspaceLeaf.create2__(app);
       leaf.setGroupMember(leaf);
-      expect(leaf.getGroup__()).toBeNull();
+      expect(leaf.group).toBeNull();
     });
 
     it('should leave the group when given null', () => {
@@ -751,7 +748,7 @@ describe('WorkspaceLeaf', () => {
       const leaf = WorkspaceLeaf.create2__(app);
       leaf.setGroup('shared');
       leaf.setGroupMember(null);
-      expect(leaf.getGroup__()).toBeNull();
+      expect(leaf.group).toBeNull();
     });
   });
 

@@ -1714,7 +1714,7 @@ describe('Workspace', () => {
       second.detach();
       app.workspace.updateLayout();
 
-      expect(first.getGroup__()).toBeNull();
+      expect(first.group).toBeNull();
     });
 
     it('should leave a link group with several leaves alone', async () => {
@@ -1727,8 +1727,8 @@ describe('Workspace', () => {
 
       app.workspace.updateLayout();
 
-      expect(first.getGroup__()).toBe('group-1');
-      expect(second.getGroup__()).toBe('group-1');
+      expect(first.group).toBe('group-1');
+      expect(second.group).toBe('group-1');
     });
 
     it('should trigger layout-change, debounced, once the layout is ready', () => {
