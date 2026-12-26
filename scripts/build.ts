@@ -5,8 +5,9 @@ import { execFromRoot } from '@mnaoumov/typescript-dev-toolkit/root';
 await wrapCliTask(async () => {
   const BUILD_STEPS = [
     'build:clean',
-    'build:compile',
+    // Before the compile: the generated barrels are gitignored, so a fresh clone has none.
     'build:generate:indices',
+    'build:compile',
     'build:lib',
     'build:types'
   ];
