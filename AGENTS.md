@@ -30,6 +30,8 @@ Filing from the CLI or the API (`gh issue create --body`, or an AI agent filing 
 - `npm run docs:dev` — regenerate the API reference, then run the Astro dev server
 - `npm run docs:preview` — serve the already-built `docs/dist`
 
+`.github/workflows/ci.yml` runs the static checks, the build, `test:coverage` and `docs:build` on every push to `main` and every pull request.
+
 ## Architecture
 
 ### Directory Structure
