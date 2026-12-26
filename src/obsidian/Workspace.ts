@@ -554,7 +554,7 @@ export class Workspace extends Events {
     }
 
     this.iterateAllLeaves((leaf) => {
-      if (leaf.getGroup__() === group) {
+      if (leaf.group === group) {
         leaves.push(leaf);
       }
     });
@@ -1174,7 +1174,7 @@ export class Workspace extends Events {
   private clearSingleMemberGroups(): void {
     const counts = new Map<string, number>();
     this.iterateAllLeaves((leaf) => {
-      const group = leaf.getGroup__();
+      const group = leaf.group;
       if (group !== null) {
         counts.set(group, (counts.get(group) ?? 0) + 1);
       }

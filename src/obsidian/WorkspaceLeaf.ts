@@ -282,16 +282,6 @@ export class WorkspaceLeaf extends WorkspaceItem {
   }
 
   /**
-   * Mock-only: reads the linked-view group set by {@link WorkspaceLeaf.setGroup} or
-   * {@link WorkspaceLeaf.setGroupMember}.
-   *
-   * @returns The group name, or `null` when the leaf is in no group.
-   */
-  public getGroup__(): null | string {
-    return this.group;
-  }
-
-  /**
    * Gets the icon shown for the leaf.
    *
    * @returns The view's icon.
@@ -316,15 +306,6 @@ export class WorkspaceLeaf extends WorkspaceItem {
       state: this.view.getState(),
       type: this.view.getViewType()
     };
-  }
-
-  /**
-   * Mock-only: reads the pinned flag set by {@link WorkspaceLeaf.setPinned} or {@link WorkspaceLeaf.togglePinned}.
-   *
-   * @returns Whether the leaf is pinned.
-   */
-  public isPinned__(): boolean {
-    return this.pinned;
   }
 
   /**
@@ -448,7 +429,7 @@ export class WorkspaceLeaf extends WorkspaceItem {
       return;
     }
 
-    const shouldPin = this.pinned || (group !== null && this.app__.workspace.getGroupLeaves(group).some((leaf) => leaf.isPinned__()));
+    const shouldPin = this.pinned || (group !== null && this.app__.workspace.getGroupLeaves(group).some((leaf) => leaf.pinned));
     this.setPinned(shouldPin);
     this.group = group;
     this.trigger('group-change', group);
@@ -467,7 +448,7 @@ export class WorkspaceLeaf extends WorkspaceItem {
 
     let group: null | string = null;
     if (other) {
-      group = other.getGroup__();
+      group = other.group;
       if (group === null) {
         group = (groupIdCounter.next++).toString(HEX_RADIX).padStart(GROUP_ID_LENGTH, '0');
         other.setGroup(group);
@@ -492,7 +473,7 @@ export class WorkspaceLeaf extends WorkspaceItem {
     }
 
     for (const leaf of this.app__.workspace.getGroupLeaves(this.group)) {
-      if (leaf.isPinned__() !== pinned) {
+      if (leaf.pinned !== pinned) {
         leaf.setPinned(pinned);
       }
     }
