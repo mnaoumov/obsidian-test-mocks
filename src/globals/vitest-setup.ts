@@ -11,5 +11,5 @@ import { setup } from './setup.ts';
 
 setup();
 
-// eslint-disable-next-line no-restricted-syntax -- Dynamic import required by vi.mock factory to lazily resolve the module.
+// eslint-disable-next-line no-restricted-syntax -- Dynamic import required by vi.mock factory to resolve the module on demand.
 vi.mock('obsidian', async () => await import('../obsidian/index.ts'));

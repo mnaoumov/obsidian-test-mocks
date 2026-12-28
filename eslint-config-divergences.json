@@ -29,6 +29,9 @@
     "script|no-restricted-syntax|option|options[ImportSpecifier[local.name=/Mock/]:not([imported.name=/Mock/])].message": {
       "why": "Same selector, same severity - the wording says `in this project`, because here the mock classes really are the canonical types rather than one package's convention."
     },
+    "script|typescript-dev-toolkit/no-judging-words|option|options[0]": {
+      "why": "The Markdown parser implements CommonMark, whose own term for a line that continues a paragraph without its container's marker is a lazy continuation line. The word names that rule in the parser's comments, tests and identifiers."
+    },
     "script|unicorn/class-reference-in-static-methods|level": {
       "why": "Every static factory here names its own class on purpose, and each mock class redeclares its factories rather than overriding an inherited one. Swapping the class name for `this` would make an inherited factory build the subclass while its signature still says the base, and `strictProxy(value, App)` passes the class as a runtime value, where `this` is a different object entirely."
     },

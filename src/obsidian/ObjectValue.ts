@@ -7,7 +7,7 @@
 import type { ObjectValue as ObjectValueOriginal } from 'obsidian';
 
 // eslint-disable-next-line import-x/no-cycle -- The shared conversion constructs this class, exactly as Obsidian's own does.
-import { lazyEvaluate } from '../internal/bases-values/lazy-evaluator.ts';
+import { evaluateRawValue } from '../internal/bases-values/raw-value-evaluator.ts';
 import { noop } from '../internal/noop.ts';
 import { strictProxy } from '../internal/strict-proxy.ts';
 import { NotNullValue } from './NotNullValue.ts';
@@ -172,7 +172,7 @@ export class ObjectValue extends NotNullValue {
    * @throws {Error} For any other raw property, such as a `symbol`, a `bigint` or `NaN`.
    */
   public lazyEvaluator(_key: string, raw: unknown): Value {
-    return lazyEvaluate(raw);
+    return evaluateRawValue(raw);
   }
 
   /**

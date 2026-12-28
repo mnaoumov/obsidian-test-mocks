@@ -30,7 +30,7 @@ import { StringValue } from '../../obsidian/StringValue.ts';
  * `DateValue` over a copy of a `Date`; and an `ObjectValue` over a shallow copy of any other object.
  * @throws {Error} For any other raw value, such as a `symbol`, a `bigint` or `NaN`.
  */
-export function lazyEvaluate(raw: unknown): Value {
+export function evaluateRawValue(raw: unknown): Value {
   if (raw === null || raw === undefined || typeof raw === 'function') {
     return NullValue.value;
   }

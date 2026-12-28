@@ -51,16 +51,6 @@ class BareWorkspaceItem extends WorkspaceItem {
   }
 }
 
-class DummyView extends View {
-  public override getDisplayText(): string {
-    return 'DummyView';
-  }
-
-  public override getViewType(): string {
-    return 'DummyView';
-  }
-}
-
 class OtherView extends View {
   public override getDisplayText(): string {
     return 'OtherView';
@@ -68,6 +58,16 @@ class OtherView extends View {
 
   public override getViewType(): string {
     return 'OtherView';
+  }
+}
+
+class SampleView extends View {
+  public override getDisplayText(): string {
+    return 'SampleView';
+  }
+
+  public override getViewType(): string {
+    return 'SampleView';
   }
 }
 
@@ -586,9 +586,9 @@ describe('Workspace', () => {
 
     it('should create a tab when the most recently active one has a view state naming a registered type', async () => {
       const app = App.createConfigured__();
-      app.viewRegistry.registerView('DummyView', (leaf) => new DummyView(WorkspaceLeaf.fromOriginalType3__(leaf)).asOriginalType2__());
+      app.viewRegistry.registerView('SampleView', (leaf) => new SampleView(WorkspaceLeaf.fromOriginalType3__(leaf)).asOriginalType2__());
       const first = app.workspace.createLeafInTabGroup();
-      await first.setViewState({ type: 'DummyView' });
+      await first.setViewState({ type: 'SampleView' });
 
       expect(app.workspace.createLeafInTabGroup()).not.toBe(first);
     });
@@ -604,7 +604,7 @@ describe('Workspace', () => {
     it('should create a tab when the most recently active one has a view open', async () => {
       const app = App.createConfigured__();
       const first = app.workspace.createLeafInTabGroup();
-      await first.open(new DummyView(first).asOriginalType2__());
+      await first.open(new SampleView(first).asOriginalType2__());
 
       expect(app.workspace.createLeafInTabGroup()).not.toBe(first);
     });
@@ -760,22 +760,22 @@ describe('Workspace', () => {
   describe('getActiveViewOfType()', () => {
     it('should return null when there is no active leaf', () => {
       const app = App.createConfigured__();
-      expect(app.workspace.getActiveViewOfType(castTo<ConstructorOriginal<ViewOriginal>>(DummyView))).toBeNull();
+      expect(app.workspace.getActiveViewOfType(castTo<ConstructorOriginal<ViewOriginal>>(SampleView))).toBeNull();
     });
 
     it('should return the active leaf\'s view when it is an instance of the type', async () => {
       const app = App.createConfigured__();
       const leaf = app.workspace.getLeaf(false);
-      const view = new DummyView(leaf);
+      const view = new SampleView(leaf);
       await leaf.open(view.asOriginalType2__());
-      expect(app.workspace.getActiveViewOfType(castTo<ConstructorOriginal<ViewOriginal>>(DummyView))).toBe(view);
+      expect(app.workspace.getActiveViewOfType(castTo<ConstructorOriginal<ViewOriginal>>(SampleView))).toBe(view);
     });
 
     it('should return null when the active leaf\'s view is of another type', async () => {
       const app = App.createConfigured__();
       const leaf = app.workspace.getLeaf(false);
       await leaf.open(new OtherView(leaf).asOriginalType2__());
-      expect(app.workspace.getActiveViewOfType(castTo<ConstructorOriginal<ViewOriginal>>(DummyView))).toBeNull();
+      expect(app.workspace.getActiveViewOfType(castTo<ConstructorOriginal<ViewOriginal>>(SampleView))).toBeNull();
     });
   });
 
@@ -990,10 +990,10 @@ describe('Workspace', () => {
       const app = App.createConfigured__();
       const leaf = app.workspace.getLeaf(true);
       await leaf.setViewState({ type: 'markdown' });
-      await leaf.open(new DummyView(leaf).asOriginalType2__());
+      await leaf.open(new SampleView(leaf).asOriginalType2__());
 
       expect(app.workspace.getLeavesOfType('markdown')).toEqual([]);
-      expect(app.workspace.getLeavesOfType('DummyView')).toEqual([leaf]);
+      expect(app.workspace.getLeavesOfType('SampleView')).toEqual([leaf]);
     });
 
     it('should report a leaf that has neither as showing the empty view', () => {

@@ -258,7 +258,7 @@ function getEslintConfigs(): Linter.Config[] {
             selector: 'ImportSpecifier[local.name=/Mock/]:not([imported.name=/Mock/])'
           },
           {
-            message: 'Avoid dynamic import(). Use static imports instead. Only use dynamic imports for lazy/conditional loading.',
+            message: 'Avoid dynamic import(). Use static imports instead. Only use dynamic imports for deferred/conditional loading.',
             selector: 'ImportExpression'
           },
           {
@@ -597,6 +597,9 @@ function getLocalPluginConfigs(): Linter.Config[] {
       'typescript-dev-toolkit/no-async-callback-to-unsafe-return': 'error',
       'typescript-dev-toolkit/no-child-process-shell': 'error',
       'typescript-dev-toolkit/no-direct-dispose-call': 'error',
+      'typescript-dev-toolkit/no-jsdoc-tag-in-code': 'error',
+      // CommonMark's own term for a line that continues a paragraph without its container's marker is a lazy continuation line.
+      'typescript-dev-toolkit/no-judging-words': ['error', { ignore: ['lazily', 'laziness', 'lazy'] }],
       'typescript-dev-toolkit/no-keyword-identifiers': 'error',
       'typescript-dev-toolkit/no-muted-prompt': 'error',
       'typescript-dev-toolkit/no-top-level-global': 'error',
@@ -608,10 +611,18 @@ function getLocalPluginConfigs(): Linter.Config[] {
       'typescript-dev-toolkit/params-options-name-match': 'error',
       'typescript-dev-toolkit/prefer-dedent': 'error',
       'typescript-dev-toolkit/prefer-logical-operator-over-ternary': 'error',
+      'typescript-dev-toolkit/prefer-node-protocol-in-member-require': 'error',
       'typescript-dev-toolkit/prefer-noop-async': 'error',
       'typescript-dev-toolkit/prefer-spread': 'error',
       'typescript-dev-toolkit/readonly-interface-members': 'error',
       'typescript-dev-toolkit/require-method-template': 'error'
+    }
+  }, {
+    // Plain `node` runs the scripts and erases their types. A script's test runs under Vitest, which compiles it.
+    files: ['scripts/**/*.ts'],
+    ignores: testFiles,
+    rules: {
+      'typescript-dev-toolkit/erasable-syntax-only': 'error'
     }
   }]);
 }
@@ -1038,6 +1049,17 @@ function getUnicornConfigs(): Linter.Config[] {
          */
         'unicorn/prefer-global-this': 'off',
         // `Iterator#toArray` and the iterator helpers are ES2025. See the ES2022 floor note above.
+        // An XML namespace is compared byte for byte and never fetched, so the rule's fix breaks what it names.
+        'unicorn/prefer-https': [
+          'error',
+          {
+            ignore: [
+              /^http:\/\/ns\.adobe\.com(?:\/|$)/u,
+              /^http:\/\/purl\.oclc\.org\/ooxml(?:\/|$)/u,
+              /^http:\/\/schemas\.(?:microsoft\.com|openxmlformats\.org|xmlsoap\.org)(?:\/|$)/u
+            ]
+          }
+        ],
         'unicorn/prefer-iterator-helpers': 'off',
         'unicorn/prefer-iterator-to-array': 'off',
         /*

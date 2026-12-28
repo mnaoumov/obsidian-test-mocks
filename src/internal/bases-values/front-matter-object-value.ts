@@ -25,7 +25,7 @@ import { ListValue } from '../../obsidian/ListValue.ts';
 import { ObjectValue } from '../../obsidian/ObjectValue.ts';
 import { UrlValue } from '../../obsidian/UrlValue.ts';
 import { castTo } from '../castTo.ts';
-import { lazyEvaluate } from './lazy-evaluator.ts';
+import { evaluateRawValue } from './raw-value-evaluator.ts';
 import { TagsListValue } from './tags-list-value.ts';
 
 const TAGS_KEY = 'tags';
@@ -70,7 +70,7 @@ export function createFrontMatterObjectValue(app: App, file: TFile, frontMatter:
       }
     }
 
-    const value = lazyEvaluate(raw);
+    const value = evaluateRawValue(raw);
     if (value instanceof ListValue || value instanceof ObjectValue) {
       value.lazyEvaluator = evaluate;
     }

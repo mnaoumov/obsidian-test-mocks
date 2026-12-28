@@ -6,7 +6,7 @@
  *
  * Obsidian spells it `LinkValue.fromReference`, a static that NEITHER `obsidian.d.ts` NOR
  * `obsidian-typings` declares. L1 binds an exported class's surface to those two and L4 forbids a `__`
- * suffix on something Obsidian really has, so it lives here instead — the same call `lazy-evaluator.ts`
+ * suffix on something Obsidian really has, so it lives here instead — the same call `raw-value-evaluator.ts`
  * makes for the one function Obsidian installs on two classes.
  */
 

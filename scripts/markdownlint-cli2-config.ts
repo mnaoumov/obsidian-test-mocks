@@ -1,5 +1,6 @@
 import type { MarkdownlintCli2ConfigurationSchema as MarkdownlintCli2ConfigSchema } from '@mnaoumov/typescript-dev-toolkit/linters/markdownlint-types/@types/markdownlint-cli2-config-schema';
 
+import { noJudgingWordsRule } from '@mnaoumov/typescript-dev-toolkit/linters/markdownlint-rules/no-judging-words';
 import relativeLinksRule from 'markdownlint-rule-relative-links';
 
 export const config: MarkdownlintCli2ConfigSchema = {
@@ -19,9 +20,14 @@ export const config: MarkdownlintCli2ConfigSchema = {
       // eslint-disable-next-line camelcase -- That's how it is defined in the schema.
       shortcut_syntax: true
     },
+    'no-judging-words': {
+      // CommonMark's own term for a line that continues a paragraph without its container's marker is a lazy continuation line.
+      ignore: ['lazily', 'laziness', 'lazy']
+    },
     'relative-links': true
   },
   customRules: [
+    noJudgingWordsRule,
     relativeLinksRule
   ],
   globs: [

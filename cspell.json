@@ -61,7 +61,9 @@
     "obsidianmd",
     "obsimian",
     "offref",
+    "ooxml",
     "opentype",
+    "openxmlformats",
     "paperio",
     "Popout",
     "Precomputes",
@@ -93,6 +95,7 @@
     "wikilink",
     "wikilinks",
     "xlink",
+    "xmlsoap",
     "xmpp"
   ],
   "ignoreRegExpList": [
