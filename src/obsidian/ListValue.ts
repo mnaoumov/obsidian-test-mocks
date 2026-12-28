@@ -10,7 +10,7 @@ import type { RenderContext } from './RenderContext.ts';
 
 import { isNumber } from '../globals/Number.ts';
 // eslint-disable-next-line import-x/no-cycle -- The shared conversion constructs this class, exactly as Obsidian's own does.
-import { lazyEvaluate } from '../internal/bases-values/lazy-evaluator.ts';
+import { evaluateRawValue } from '../internal/bases-values/raw-value-evaluator.ts';
 import { noop } from '../internal/noop.ts';
 import { strictProxy } from '../internal/strict-proxy.ts';
 import { ensureNonNullable } from '../internal/type-guards.ts';
@@ -342,7 +342,7 @@ export class ListValue extends NotNullValue {
    * @throws {Error} For any other raw value, such as a `symbol`, a `bigint` or `NaN`.
    */
   public lazyEvaluator(_index: number, raw: unknown): Value {
-    return lazyEvaluate(raw);
+    return evaluateRawValue(raw);
   }
 
   /**

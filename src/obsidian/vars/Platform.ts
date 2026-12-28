@@ -44,7 +44,7 @@ import { apiVersion } from './apiVersion.ts';
  *   plugin sets the first, and only a foldable iPhone sets the other three. Set `isPhone` and `isFoldOpen` to
  *   `true` to simulate an unfolded one, where `canSplit` is `true` although `isPhone` is.
  * - `supportsIndexedDb` is a **getter** over `window.indexedDB`, so it reports whatever the test environment
- *   actually has. Obsidian evaluates it once at startup; reading it lazily is the one departure, and it is
+ *   actually has. Obsidian evaluates it once at startup; reading it on each access is the one departure, and it is
  *   what lets a suite stub or remove `indexedDB` and be believed.
  * - `version` is a **getter** returning {@link apiVersion}, rather than a second copy of it that could drift.
  * - `deviceName`, `osName` and `osVersion` are `hostname()`, `version()` and `release()` from `node:os` — the
