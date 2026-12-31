@@ -385,9 +385,17 @@ real-bridge pattern) are now closed. A few affordances worth knowing:
   only after the callback ran on the folder, and the callback's return value stops nothing. The mock used to visit
   descendants only, first-to-last, which hid a consumer bug whose folder merge collected the source folder from the
   walk and moved it inside its own destination — every unit test green, the real app broken. A consumer that wants
-  descendants only skips `entry === folder` itself, as it must against the real app. The mock's own folder `copy`,
-  `rename` and delete/trash cascade do NOT use it: they walk a private descendants-only pre-order, so their event order
-  is unchanged.
+  descendants only skips `entry === folder` itself, as it must against the real app. The mock's own folder
+  `copy` does NOT use it: it walks a private descendants-only pre-order.
+- **A folder's rename and its removal fire one event per entry, in TRACKING order** (2026-12-31, read in Obsidian
+  1.16.3's `app.js` and measured on it over CDP). Tracking order is `fileMap`'s key order, not the tree's: Obsidian's
+  adapter loops over its own `files` map, which every create, rename and delete keeps in step with `fileMap`.
+  - **A rename fires for the folder FIRST, then for each descendant, and each entry moves right before its own event.** So
+    during the folder's `rename` a child is still found at its OLD path, and only there, while the disk has already moved.
+    A handler that acts on a child through the folder's event has to expect the child's own event after it.
+  - **A removal fires for each descendant and then the folder LAST**, by `delete`, either `trash` or `trashFile`, and
+    through `reconcile__()`. A subfolder goes before what it holds.
+  - A renamed entry's `parent` is `null` when nothing is tracked at its new parent path, as in Obsidian.
 - **The two adapters differ where Obsidian's do** (2026-09-17, read in Obsidian 1.14.2's `app.js`). `rmdir` of a
   missing path throws `ENOENT … lstat` on both. The desktop `FileSystemAdapter` (the one `App` uses) runs
   `fs.rm(path, { recursive })`, so `rmdir(path, false)` refuses ANY folder, an empty one included, with `EISDIR` —
