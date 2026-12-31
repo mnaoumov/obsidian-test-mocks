@@ -43,7 +43,7 @@ The reasons are in the topic file each rule links.
 
 1. **A mock answer that looks wrong is often Obsidian's own.** Much of the package is ported from Obsidian's `app.js` and `worker.js`, quirks included. Read the topic file of the class before you "correct" one, and take a new behavior from the shipped bundle: the declarations alone do not show it.
 2. **A change of what a mock answers changes its topic file in the same commit.**
-3. A test outside `src/` runs in the `node` Vitest project. Under `jsdom`, `vi.mock('node:fs')` without a factory does nothing and reports nothing ([testing.md](docs/agents/testing.md)).
+3. A test outside `src/` belongs under `scripts/`, in the `node` Vitest project: no project collects one from another folder. Under `jsdom`, `vi.mock('node:fs')` without a factory does nothing and reports nothing ([testing.md](docs/agents/testing.md)).
 4. In non-test `src/` files, every exported function, class, interface, type alias and enum, and every non-private method and property of an exported class, has a real TSDoc description, and every file has an `@file` overview ([linting.md](docs/agents/linting.md)).
 5. Our own code says "no value" with `null`, never with `undefined` in a return type. A signature that mirrors Obsidian's keeps `undefined` under an inline disable ([linting.md](docs/agents/linting.md)).
 6. A binding named like a keyword or a built-in type takes a `$` prefix (`$function`, `$string`), never a trailing underscore ([linting.md](docs/agents/linting.md)).

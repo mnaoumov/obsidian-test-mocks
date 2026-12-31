@@ -6,9 +6,9 @@
 
 - **`unit-tests`** — `src/**/*.test.ts` only. `environment: 'jsdom'` plus
   `src/globals/vitest-setup.ts`, which is what supplies the `obsidian` mock.
-- **`unit-tests:scripts`** — `scripts/**/*.test.ts` and `docs/src/**/*.test.ts`.
-  `environment: 'node'`, NO setup files (the docs generator reads this repo's own sources with ts-morph,
-  so a global `obsidian` mock would only get in the way).
+- **`unit-tests:scripts`** — `scripts/**/*.test.ts` only. `environment: 'node'`, NO setup files (the scripts are
+  build tooling, so a global `obsidian` mock would only get in the way). A test anywhere else, such as under
+  `docs/src/`, is collected by neither project and never runs.
 
 **Both projects spread `SHARED_TEST_DEFAULTS`, which is where the 30 s `testTimeout` comes from — and the
 spread is the point, not the number.** Vitest 4 projects do NOT inherit the root-level `test` options, so
