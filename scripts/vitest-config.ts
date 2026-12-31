@@ -6,7 +6,7 @@ const SHARED_EXCLUDE = ['node_modules', 'dist', 'docs/dist', 'src/jest'];
 // when the docs generator lived there: that narrower glob left `scripts/helpers/**/*.test.ts` collected by the jsdom project below, where
 // mocking a node builtin does not work. A `vi.mock('node:fs')` with no factory is a silent no-op there --
 // not even the test file's own import is replaced -- so a suite written against it reads the real disk
-// and passes only where the real answer happens to match. See AGENTS.md, "The two Vitest projects".
+// and passes only where the real answer happens to match. See docs/agents/testing.md, "The two Vitest projects".
 const SCRIPTS_TEST_FILES = 'scripts/**/*.test.ts';
 
 const BIG_TIMEOUT_IN_MILLISECONDS = 30_000;
