@@ -71,6 +71,9 @@ module.exports = {
 };
 ```
 
+> [!NOTE]
+> Jest 29 also needs `testEnvironmentOptions: { customExportConditions: ['node', 'node-addons'] }`. Without it, its `jsdom` environment loads the browser build of the `yaml` dependency, which is an ES module, and stops with `Cannot use import statement outside a module`.
+
 ## Other frameworks
 
 With a different framework, run the tests in a DOM environment and do the other two steps yourself, using the generic `setup` entry point:

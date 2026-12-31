@@ -3,8 +3,8 @@
  *
  * Runs the documented runner configs in a clean project, the way a new user meets them.
  *
- * This package's own suite cannot see a broken quick start: its tests import only types from `obsidian`, so no runner ever
- * has to resolve that types-only package. So this packs the built package, installs the tarball next to the latest
+ * This package's own suite cannot see a broken quick start: its Vitest tests import only types from `obsidian`, and
+ * its Jest tests run under a config of their own. So this packs the built package, installs the tarball next to the latest
  * runners in a temporary folder, and runs a plugin-shaped suite under each config read out of the docs.
  *
  * It needs `npm run build` first, since the tarball carries `dist`.
@@ -30,13 +30,18 @@ import {
 import { extractCodeBlock } from './helpers/markdown-code-block.ts';
 import { parseNpmPackFilename } from './helpers/npm-pack.ts';
 
-interface QuickStart {
-  readonly command: string[];
-  readonly configFileName: string;
+interface DocCodeBlock {
   readonly docPath: string;
-  readonly files: Record<string, string>;
   readonly heading: string;
   readonly language: string;
+}
+
+interface QuickStart {
+  readonly command: string[];
+  readonly config: DocCodeBlock;
+  readonly configFileName: string;
+  readonly docTests: Record<string, DocCodeBlock>;
+  readonly files: Record<string, string>;
 }
 
 const TEST_RUNNER_GUIDE_PATH = 'docs/src/content/docs/guides/test-runner-setup.md';
@@ -45,19 +50,15 @@ const SOURCE_FOLDER_NAME = 'src';
 
 const CLEAN_PROJECT_PACKAGES = ['obsidian', 'vitest', 'jest', 'jest-environment-jsdom', 'jsdom'];
 
+const VITEST_DOC_TESTS = {
+  'src/override.test.ts': {
+    docPath: 'docs/src/content/docs/guides/importing-mocks.md',
+    heading: 'Overriding exported variables',
+    language: 'typescript'
+  }
+};
+
 const VITEST_FILES = {
-  'src/override.test.ts': `import { apiVersion } from 'obsidian';
-import { expect, it, vi } from 'vitest';
-
-vi.mock('obsidian', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('obsidian')>()),
-  apiVersion: '1.8.0'
-}));
-
-it('overrides one export of the mocks', () => {
-  expect(apiVersion).toBe('1.8.0');
-});
-`,
   'src/plugin.test.ts': `import { App } from 'obsidian-test-mocks/obsidian';
 import { expect, it } from 'vitest';
 
@@ -95,27 +96,24 @@ it('hands the mocks to code that requires obsidian', () => {
 const QUICK_STARTS: readonly QuickStart[] = [
   {
     command: ['npx', 'vitest', 'run'],
+    config: { docPath: 'README.md', heading: 'Quick start', language: 'typescript' },
     configFileName: 'vitest.config.ts',
-    docPath: 'README.md',
-    files: VITEST_FILES,
-    heading: 'Quick start',
-    language: 'typescript'
+    docTests: VITEST_DOC_TESTS,
+    files: VITEST_FILES
   },
   {
     command: ['npx', 'vitest', 'run'],
+    config: { docPath: TEST_RUNNER_GUIDE_PATH, heading: 'Vitest', language: 'typescript' },
     configFileName: 'vitest.config.ts',
-    docPath: TEST_RUNNER_GUIDE_PATH,
-    files: VITEST_FILES,
-    heading: 'Vitest',
-    language: 'typescript'
+    docTests: VITEST_DOC_TESTS,
+    files: VITEST_FILES
   },
   {
     command: ['npx', 'jest'],
+    config: { docPath: TEST_RUNNER_GUIDE_PATH, heading: 'Jest', language: 'javascript' },
     configFileName: 'jest.config.cjs',
-    docPath: TEST_RUNNER_GUIDE_PATH,
-    files: JEST_FILES,
-    heading: 'Jest',
-    language: 'javascript'
+    docTests: {},
+    files: JEST_FILES
   }
 ];
 
@@ -125,20 +123,24 @@ async function installPackage(projectFolder: string): Promise<void> {
   await exec(['npm', 'install', '--save-dev', `./${parseNpmPackFilename(packOutput)}`, ...CLEAN_PROJECT_PACKAGES], { cwd: projectFolder });
 }
 
+async function readDocCodeBlock(block: DocCodeBlock): Promise<string> {
+  const { docPath, heading, language } = block;
+  return `${extractCodeBlock({ heading, language, markdown: await readFile(docPath, 'utf-8') })}\n`;
+}
+
 async function runQuickStart(projectFolder: string, quickStart: QuickStart): Promise<void> {
-  const config = extractCodeBlock({
-    heading: quickStart.heading,
-    language: quickStart.language,
-    markdown: await readFile(quickStart.docPath, 'utf-8')
-  });
+  const { command, config, configFileName, docTests, files } = quickStart;
   // The runner's root has to be the folder that holds `node_modules`, as in a real project, so the suites take turns in it.
   await rm(join(projectFolder, SOURCE_FOLDER_NAME), { force: true, recursive: true });
-  await writeFiles(projectFolder, { ...quickStart.files, [quickStart.configFileName]: `${config}\n` });
+  await writeFiles(projectFolder, { ...files, [configFileName]: await readDocCodeBlock(config) });
+  for (const [path, block] of Object.entries(docTests)) {
+    await writeFiles(projectFolder, { [path]: await readDocCodeBlock(block) });
+  }
 
   try {
-    await exec(quickStart.command, { cwd: projectFolder });
+    await exec(command, { cwd: projectFolder });
   } catch (error) {
-    throw new Error(`The config under '## ${quickStart.heading}' in ${quickStart.docPath} does not work in a clean project.`, { cause: error });
+    throw new Error(`The config under '## ${config.heading}' in ${config.docPath} does not work in a clean project.`, { cause: error });
   }
 }
 

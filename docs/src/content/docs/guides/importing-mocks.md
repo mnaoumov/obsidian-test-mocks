@@ -45,7 +45,7 @@ Some exports, such as `apiVersion`, are plain strings rather than functions. ES 
 read-only for consumers, so override them through the module mock:
 
 ```typescript
-import { vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
 vi.mock('obsidian', async (importOriginal) => ({
   ...(await importOriginal<typeof import('obsidian')>()),
