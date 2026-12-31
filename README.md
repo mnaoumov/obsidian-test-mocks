@@ -18,7 +18,7 @@ Peer dependencies: `obsidian`, plus `@codemirror/state`, `@codemirror/view` and 
 | ---------------------------------------------------- | ------------------------------------------------------------------------- |
 | `obsidian-test-mocks/obsidian`                       | Mocks for every class/function in `obsidian.d.ts`                         |
 | `obsidian-test-mocks/setup`                          | Exports `setup()` / `teardown()` for prototype extensions and globals     |
-| `obsidian-test-mocks/vitest-setup`                   | One-stop Vitest setup file: calls `setup()` + mocks the `obsidian` module |
+| `obsidian-test-mocks/vitest-setup`                   | Vitest setup file: calls `setup()` + mocks the `obsidian` module          |
 | `obsidian-test-mocks/jest-setup`                     | Jest setup file: calls `setup()` for prototype extensions and globals     |
 | `obsidian-test-mocks/obsidian-typings/setup`         | **Deprecated no-op.** Bridging is no longer needed                        |
 | `obsidian-test-mocks/obsidian-typings/vitest-setup`  | **Deprecated no-op.** Bridging is no longer needed                        |
@@ -26,17 +26,31 @@ Peer dependencies: `obsidian`, plus `@codemirror/state`, `@codemirror/view` and 
 
 ## Quick start
 
-Add the Vitest setup files — they patch prototypes/globals and mock `obsidian` automatically:
+Install [Vitest](https://vitest.dev/) and `jsdom`, which gives the tests a DOM:
+
+```bash
+npm install --save-dev vitest jsdom
+```
+
+Then point `obsidian` at the mocks and add the setup file, which patches prototypes and globals:
 
 ```typescript
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+  resolve: {
+    alias: {
+      obsidian: 'obsidian-test-mocks/obsidian'
+    }
+  },
   test: {
+    environment: 'jsdom',
     setupFiles: ['obsidian-test-mocks/vitest-setup']
   }
 });
 ```
+
+The `obsidian` package has types but no code, so Vite cannot resolve `import ... from 'obsidian'` on its own; the alias is what resolves it. For Jest, see [Test Runner Setup](https://mnaoumov.dev/obsidian-test-mocks/guides/test-runner-setup/).
 
 Then build a vault in memory and exercise the code under test:
 

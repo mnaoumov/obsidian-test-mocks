@@ -51,6 +51,10 @@ jobs:
       - name: Build
         run: npm run build
 
+      # Installs the packed build in a clean project and runs it under the runner configs the docs show.
+      - name: Quick start check
+        run: npm run check:quick-start
+
       - name: Lint
         run: npm run lint
 

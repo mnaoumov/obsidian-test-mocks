@@ -23,6 +23,7 @@ Filing from the CLI or the API (`gh issue create --body`, or an AI agent filing 
 - `npm run lint:md:fix` — auto-fix markdown lint issues
 - `npm run spellcheck` — spell check with cspell
 - `npm run check:dependencies` — fail on an `npm audit` advisory or an `npm ci` warning (blocked install scripts, peer overrides); the release preflight runs it first, and a deliberate exception goes in `dependency-check-exceptions.json` with a reason and an expiry
+- `npm run check:quick-start` - install the packed build in a clean project and run a plugin-shaped suite under the Vitest and Jest configs the docs show; needs `npm run build` first. See [The documented quick start](#the-documented-quick-start-runs-in-ci)
 - `npm run build` — full build pipeline
 - `npm run build:compile` — TypeScript type-check only
 - `npm run release <major|minor|patch|...|x.y.z>` — cut a release (`scripts/version.ts`); see [Releasing](#releasing)
@@ -30,7 +31,7 @@ Filing from the CLI or the API (`gh issue create --body`, or an AI agent filing 
 - `npm run docs:dev` — regenerate the API reference, then run the Astro dev server
 - `npm run docs:preview` — serve the already-built `docs/dist`
 
-`.github/workflows/ci.yml` runs the static checks, the build, `test:coverage` and `docs:build` on every push to `main` and every pull request.
+`.github/workflows/ci.yml` runs the static checks, the build, `check:quick-start`, `test:coverage` and `docs:build` on every push to `main` and every pull request.
 
 ## Architecture
 
@@ -185,6 +186,12 @@ a DOM, so pinning `node` per file inside the jsdom project trades the silent pas
 
 Both projects' `include` globs are narrow on purpose, so a new test file cannot be collected by the
 wrong one by accident. `npm test` is a bare `vitest run`, which runs every project.
+
+### The documented quick start runs in CI
+
+`scripts/check-quick-start.ts` (2026-12-31) reads the first `typescript` block (`javascript` for Jest) under `## Quick start` in `README.md` and under `## Vitest` and `## Jest` in the Test Runner Setup guide, and runs each as the config of a clean project that has the packed tarball and the LATEST `obsidian`, `vitest`, `jest` and `jsdom` installed. So those headings are part of the check, and the config must stay the first block of its language under its heading. A red run without a change here means a new runner release broke the documented config, which is what it is for.
+
+It exists because this repo cannot see the failure itself. The `obsidian` package has `"main": ""`, and Vite resolves an import before a setup file's `vi.mock` can replace it, so a consumer importing a VALUE from `obsidian` needs `resolve.alias` (measured on `vitest` 1 to 5 with `vite` 5 to 8: every pair fails without it and passes with it). The tests here import only types from `obsidian`, and the plugins get the alias from `@mnaoumov/obsidian-dev-toolkit`, so the README said for months that the setup file was enough.
 
 ## Code Conventions
 
