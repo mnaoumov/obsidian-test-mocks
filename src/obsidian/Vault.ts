@@ -149,8 +149,8 @@ export class Vault extends Events {
 
   /**
    * Visits a folder's descendants in pre-order, each child before its own children and siblings first-to-last, never
-   * the folder itself. The order the mock's own folder copy, rename and removal have always used; the public walk is
-   * {@link Vault.recurseChildren}, which is Obsidian's.
+   * the folder itself. Only the mock's own folder copy uses this order: a folder rename or removal goes in tracking
+   * order instead, and the public walk is {@link Vault.recurseChildren}, which is Obsidian's.
    *
    * @param folder - The folder whose descendants to visit.
    * @param callback - Called with each descendant file and folder.
@@ -341,8 +341,8 @@ export class Vault extends Events {
 
   /**
    * Deletes a file or a folder and stops tracking it. For a folder, every descendant is untracked and marked `deleted`
-   * too, each firing its own `delete` depth-first before the folder's. As in Obsidian, `force` goes straight to the
-   * adapter as `rmdir`'s `recursive`, and deleting the root does nothing.
+   * too, each firing its own `delete` before the folder's, in the order the vault tracks them. As in Obsidian, `force`
+   * goes straight to the adapter as `rmdir`'s `recursive`, and deleting the root does nothing.
    *
    * @param file - The file or folder to delete.
    * @param force - Whether to remove a folder recursively. Without it the desktop `FileSystemAdapter` refuses any
@@ -661,7 +661,8 @@ export class Vault extends Events {
   /**
    * Mock-only: re-syncs the tracked tree with the adapter's contents after a test wrote to the adapter directly.
    * Missing folders and files are tracked (firing `create` for each new file), `stat` is refreshed for files already
-   * tracked, and entries the adapter no longer has are dropped (firing `delete`). Dot-prefixed paths are skipped.
+   * tracked, and entries the adapter no longer has are dropped (firing `delete`, a folder's descendants before the
+   * folder). Dot-prefixed paths are skipped.
    *
    * @throws TypeError when the adapter is not an {@link InMemoryAdapter}.
    */
@@ -703,11 +704,11 @@ export class Vault extends Events {
 
     // Remove tree entries the adapter no longer has.
     for (const [path, existing] of Object.entries(this.fileMap)) {
-      if (keep.has(path) || isDotPath(path)) {
+      // An entry under a folder dropped earlier in this loop is gone already, with its own `delete`.
+      if (keep.has(path) || isDotPath(path) || !Object.hasOwn(this.fileMap, path)) {
         continue;
       }
-      this.deleteVaultAbstractFile__(path);
-      this.trigger('delete', existing);
+      this.removeTree(existing);
     }
   }
 
@@ -740,9 +741,12 @@ export class Vault extends Events {
 
   /**
    * Renames or moves a file or folder. The mock updates the object in place (path, name, and for a file its
-   * basename and extension), re-parents it, cascades the new path prefix to a folder's descendants, and fires
-   * `rename` with the old path. Unlike `FileManager.renameFile`, it does not update links. Renaming onto the current
-   * path does nothing and fires no event.
+   * basename and extension), re-parents it, and fires `rename` with the old path. Unlike `FileManager.renameFile`, it
+   * does not update links. Renaming onto the current path does nothing and fires no event.
+   *
+   * As in Obsidian, a folder rename fires one `rename` per entry: the folder first, then each descendant in the order
+   * the vault tracks them. A descendant moves only right before its own event, so while the folder's event runs the
+   * descendants are still tracked at their old paths. The adapter has moved everything before the first event.
    *
    * @param file - The file or folder to rename.
    * @param newPath - The new vault-relative path.
@@ -755,59 +759,11 @@ export class Vault extends Events {
     }
     await this.adapter.rename(oldPath, newPath);
 
-    // Capture descendants before mutating: a folder rename must cascade their paths.
-    const descendants: TAbstractFile[] = [];
-    if (file instanceof TFolder) {
-      Vault.forEachDescendant(file, (child) => {
-        descendants.push(child);
-      });
-    }
-
-    // Remove old entry from maps and parent's children
-    // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- This is a simple in-memory map for tests.
-    delete this.fileMap[oldPath];
-    // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- This is a simple in-memory map for tests.
-    delete this.fileMapLowerCase[oldPath.toLowerCase()];
-    if (file.parent) {
-      const index = file.parent.children.indexOf(file);
-      if (index !== -1) {
-        file.parent.children.splice(index, 1);
-      }
-    }
-
-    // Update the file's properties in place
-    file.path = newPath;
-    const parts = newPath.split('/');
-    file.name = ensureNonNullable(parts.at(-1));
-    if (file instanceof TFile) {
-      const dotIndex = file.name.lastIndexOf('.');
-      file.extension = dotIndex === -1 ? '' : file.name.slice(dotIndex + 1);
-      file.basename = dotIndex === -1 ? file.name : file.name.slice(0, dotIndex);
-    }
-
-    // Re-register with new path and attach to new parent
-    this.setVaultAbstractFile__(newPath, file);
-    if (file instanceof TFile) {
-      this.refreshStat__(file);
-    }
-
-    // Cascade descendant paths: their tree links are unchanged, only the path prefix moves.
+    const descendants = file instanceof TFolder ? this.getTrackedDescendants(oldPath) : [];
+    this.moveTrackedEntry(file, newPath);
     for (const descendant of descendants) {
-      const oldDescendantPath = descendant.path;
-      const newDescendantPath = newPath + oldDescendantPath.slice(oldPath.length);
-      // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- This is a simple in-memory map for tests.
-      delete this.fileMap[oldDescendantPath];
-      // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- This is a simple in-memory map for tests.
-      delete this.fileMapLowerCase[oldDescendantPath.toLowerCase()];
-      descendant.path = newDescendantPath;
-      this.fileMap[newDescendantPath] = descendant;
-      this.fileMapLowerCase[newDescendantPath.toLowerCase()] = descendant;
-      if (descendant instanceof TFile) {
-        this.refreshStat__(descendant);
-      }
+      this.moveTrackedEntry(descendant, newPath + descendant.path.slice(oldPath.length));
     }
-
-    this.trigger('rename', file, oldPath);
   }
 
   /**
@@ -876,6 +832,54 @@ export class Vault extends Events {
     }
   }
 
+  /**
+   * Gets every entry tracked under a folder, in tracking order: the order Obsidian renames and removes them in.
+   *
+   * @param folderPath - The folder's path.
+   * @returns The descendants, without the folder itself.
+   */
+  private getTrackedDescendants(folderPath: string): TAbstractFile[] {
+    const prefix = `${folderPath}/`;
+    return Object.entries(this.fileMap)
+      .filter(([path]) => path.startsWith(prefix))
+      .map(([, entry]) => entry);
+  }
+
+  /**
+   * Moves ONE tracked entry to a new path, leaving a folder's descendants where they are, and fires its `rename`.
+   *
+   * @param file - The entry to move.
+   * @param newPath - The new vault-relative path.
+   */
+  private moveTrackedEntry(file: TAbstractFile, newPath: string): void {
+    const oldPath = file.path;
+    // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- This is a simple in-memory map for tests.
+    delete this.fileMap[oldPath];
+    // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- This is a simple in-memory map for tests.
+    delete this.fileMapLowerCase[oldPath.toLowerCase()];
+    if (file.parent) {
+      const index = file.parent.children.indexOf(file);
+      if (index !== -1) {
+        file.parent.children.splice(index, 1);
+      }
+      file.parent = null;
+    }
+
+    file.path = newPath;
+    file.name = ensureNonNullable(newPath.split('/').at(-1));
+    if (file instanceof TFile) {
+      const dotIndex = file.name.lastIndexOf('.');
+      file.extension = dotIndex === -1 ? '' : file.name.slice(dotIndex + 1);
+      file.basename = dotIndex === -1 ? file.name : file.name.slice(0, dotIndex);
+    }
+
+    this.setVaultAbstractFile__(newPath, file);
+    if (file instanceof TFile) {
+      this.refreshStat__(file);
+    }
+    this.trigger('rename', file, oldPath);
+  }
+
   private registerFolderTree(path: string): TFolder {
     const segments = path.split('/');
     let cumulative = '';
@@ -896,14 +900,8 @@ export class Vault extends Events {
 
   private removeTree(file: TAbstractFile): void {
     // Obsidian drops the descendants before the folder itself, each with its own `delete` event.
-    const entries: TAbstractFile[] = [];
-    if (file instanceof TFolder) {
-      Vault.forEachDescendant(file, (child) => {
-        entries.push(child);
-      });
-    }
-    entries.push(file);
-    for (const entry of entries) {
+    const descendants = file instanceof TFolder ? this.getTrackedDescendants(file.path) : [];
+    for (const entry of [...descendants, file]) {
       this.deleteVaultAbstractFile__(entry.path);
       this.trigger('delete', entry);
     }

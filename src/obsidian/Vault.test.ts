@@ -539,7 +539,7 @@ describe('Vault', () => {
 
       await app.vault.delete(folder, true);
 
-      expect(deleted).toEqual(['D/sub', 'D/sub/a.md', 'D/b.md', 'D']);
+      expect(deleted).toEqual(['D/sub', 'D/b.md', 'D/sub/a.md', 'D']);
       for (const entry of [folder, sub, a, b]) {
         expect(entry.deleted).toBe(true);
         expect(app.vault.getAbstractFileByPath(entry.path)).toBeNull();
@@ -890,6 +890,41 @@ describe('Vault', () => {
       // Tree links are preserved.
       expect(deep.parent).toBe(sub);
       expect(sub.parent).toBe(folder);
+    });
+
+    it('should fire one rename per entry of a renamed folder, the folder first and the rest in tracking order', async () => {
+      const app = App.createConfigured__();
+      await app.vault.createFolder('One');
+      await app.vault.create('One/a.md', 'a');
+      await app.vault.createFolder('One/Sub');
+      await app.vault.create('One/Sub/b.md', 'b');
+      await app.vault.create('One/z.md', 'z');
+      const events: object[] = [];
+      app.vault.on('rename', (entry: unknown, oldPath: unknown) => {
+        const { parent, path } = castTo<TAbstractFile>(entry);
+        events.push({ oldPath, parentPath: parent?.path, path, trackedPaths: Object.keys(app.vault.fileMap).filter((key) => key !== '/') });
+      });
+
+      await app.vault.rename(ensureNonNullable(app.vault.getFolderByPath('One')), 'Two');
+
+      // Measured on a real Obsidian 1.16.3.
+      expect(events).toEqual([
+        { oldPath: 'One', parentPath: '/', path: 'Two', trackedPaths: ['One/a.md', 'One/Sub', 'One/Sub/b.md', 'One/z.md', 'Two'] },
+        { oldPath: 'One/a.md', parentPath: 'Two', path: 'Two/a.md', trackedPaths: ['One/Sub', 'One/Sub/b.md', 'One/z.md', 'Two', 'Two/a.md'] },
+        { oldPath: 'One/Sub', parentPath: 'Two', path: 'Two/Sub', trackedPaths: ['One/Sub/b.md', 'One/z.md', 'Two', 'Two/a.md', 'Two/Sub'] },
+        { oldPath: 'One/Sub/b.md', parentPath: 'Two/Sub', path: 'Two/Sub/b.md', trackedPaths: ['One/z.md', 'Two', 'Two/a.md', 'Two/Sub', 'Two/Sub/b.md'] },
+        { oldPath: 'One/z.md', parentPath: 'Two', path: 'Two/z.md', trackedPaths: ['Two', 'Two/a.md', 'Two/Sub', 'Two/Sub/b.md', 'Two/z.md'] }
+      ]);
+      expect(app.vault.getFolderByPath('Two')?.children.map((child) => child.path)).toEqual(['Two/a.md', 'Two/Sub', 'Two/z.md']);
+    });
+
+    it('should leave alone a sibling whose name starts with the renamed folder name', async () => {
+      const app = App.createConfigured__({ files: { 'One/a.md': 'a', 'One2/b.md': 'b' } });
+      const sibling = ensureNonNullable(app.vault.getFileByPath('One2/b.md'));
+
+      await app.vault.rename(ensureNonNullable(app.vault.getFolderByPath('One')), 'Two');
+
+      expect(app.vault.getFileByPath('One2/b.md')).toBe(sibling);
     });
   });
 
@@ -1249,6 +1284,18 @@ describe('Vault', () => {
       app.vault.reconcile__();
       expect(app.vault.getFileByPath('gone.md')).toBeNull();
       expect(handler).toHaveBeenCalledWith(file);
+    });
+
+    it('should fire delete once for each descendant of a removed folder, before the folder', async () => {
+      const app = App.createConfigured__({ files: { 'D/b.md': 'b', 'D/sub/a.md': 'a' } });
+      const deleted: string[] = [];
+      app.vault.on('delete', (entry: unknown) => {
+        deleted.push(castTo<TAbstractFile>(entry).path);
+      });
+      await app.vault.adapter.rmdir('D', true);
+
+      app.vault.reconcile__();
+      expect(deleted).toEqual(['D/sub', 'D/b.md', 'D/sub/a.md', 'D']);
     });
 
     it('should reflect an adapter directory rename', async () => {
