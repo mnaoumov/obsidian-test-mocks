@@ -6,5 +6,5 @@ await wrapCliTask(async () => {
   const [, , ...paths] = process.argv;
 
   // The guides link base-absolutely and resolve only against the built site, which `docs:build` link-checks.
-  await lint({ linkCheckExcludeGlobs: ['docs/**'], paths, shouldFix: false });
+  await lint({ linkCheckExcludeGlobs: ['docs/dist/**', 'docs/public/**', 'docs/src/**'], paths, shouldFix: false });
 });
