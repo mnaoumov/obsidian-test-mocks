@@ -5,7 +5,7 @@ sidebar:
     order: 3
 ---
 
-Module aliasing (via `vi.mock`, `moduleNameMapper`, and friends) redirects `import ... from 'obsidian'`
+Module aliasing (via `resolve.alias`, `moduleNameMapper`, and friends) redirects `import ... from 'obsidian'`
 to the mocks **at runtime**, but TypeScript still resolves types from `obsidian.d.ts` at compile time.
 That means mock-only members such as `create__()`, `asOriginalType__()` and `simulateClick__()` are
 invisible when you import from `'obsidian'`.
@@ -35,7 +35,7 @@ pluginInit(app.asOriginalType__());
 
 > [!IMPORTANT]
 >
-> The `vi.mock` / `moduleNameMapper` aliasing is still required — it is what makes your **production code
+> The `resolve.alias` / `moduleNameMapper` aliasing is still required — it is what makes your **production code
 > under test** (which does `import { ... } from 'obsidian'`) receive mock implementations at runtime. The
 > direct import is only for the test file itself, so TypeScript can see the `__` members you call there.
 
@@ -45,7 +45,7 @@ Some exports, such as `apiVersion`, are plain strings rather than functions. ES 
 read-only for consumers, so override them through the module mock:
 
 ```typescript
-import { vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
 vi.mock('obsidian', async (importOriginal) => ({
   ...(await importOriginal<typeof import('obsidian')>()),

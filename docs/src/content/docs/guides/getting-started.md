@@ -26,7 +26,7 @@ than nesting a second one, whose facets, state fields and `instanceof` checks wo
 | --------------------------------------------------- | ------------------------------------------------------------------------ |
 | `obsidian-test-mocks/obsidian`                      | Mocks for every class/function in `obsidian.d.ts`                        |
 | `obsidian-test-mocks/setup`                         | Exports `setup()` / `teardown()` for prototype extensions and globals    |
-| `obsidian-test-mocks/vitest-setup`                  | One-stop Vitest setup file: calls `setup()` + mocks the `obsidian` module |
+| `obsidian-test-mocks/vitest-setup`                  | Vitest setup file: calls `setup()` + mocks the `obsidian` module         |
 | `obsidian-test-mocks/jest-setup`                    | Jest setup file: calls `setup()` for prototype extensions and globals    |
 | `obsidian-test-mocks/obsidian-typings/setup`        | **Deprecated no-op.** Bridging is no longer needed                       |
 | `obsidian-test-mocks/obsidian-typings/vitest-setup` | **Deprecated no-op.** Bridging is no longer needed                       |

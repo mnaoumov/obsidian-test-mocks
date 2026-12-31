@@ -108,6 +108,7 @@
     "build:lib": "node scripts/build-lib.ts",
     "build:types": "node scripts/build-types.ts",
     "check:dependencies": "node scripts/check-dependencies.ts",
+    "check:quick-start": "node scripts/check-quick-start.ts",
     "commit": "node scripts/commit.ts",
     "docs:build": "node scripts/docs-build.ts",
     "docs:dev": "node scripts/docs-dev.ts",

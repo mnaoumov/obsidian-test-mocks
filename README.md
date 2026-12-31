@@ -18,7 +18,7 @@ Peer dependencies: `obsidian`, plus `@codemirror/state`, `@codemirror/view` and 
 | ---------------------------------------------------- | ------------------------------------------------------------------------- |
 | `obsidian-test-mocks/obsidian`                       | Mocks for every class/function in `obsidian.d.ts`                         |
 | `obsidian-test-mocks/setup`                          | Exports `setup()` / `teardown()` for prototype extensions and globals     |
-| `obsidian-test-mocks/vitest-setup`                   | One-stop Vitest setup file: calls `setup()` + mocks the `obsidian` module |
+| `obsidian-test-mocks/vitest-setup`                   | Vitest setup file: calls `setup()` + mocks the `obsidian` module          |
 | `obsidian-test-mocks/jest-setup`                     | Jest setup file: calls `setup()` for prototype extensions and globals     |
 | `obsidian-test-mocks/obsidian-typings/setup`         | **Deprecated no-op.** Bridging is no longer needed                        |
 | `obsidian-test-mocks/obsidian-typings/vitest-setup`  | **Deprecated no-op.** Bridging is no longer needed                        |
@@ -26,17 +26,31 @@ Peer dependencies: `obsidian`, plus `@codemirror/state`, `@codemirror/view` and 
 
 ## Quick start
 
-Add the Vitest setup files — they patch prototypes/globals and mock `obsidian` automatically:
+Install [Vitest](https://vitest.dev/) and `jsdom`, which gives the tests a DOM:
+
+```bash
+npm install --save-dev vitest jsdom
+```
+
+Then point `obsidian` at the mocks and add the setup file, which patches prototypes and globals:
 
 ```typescript
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+  resolve: {
+    alias: {
+      obsidian: 'obsidian-test-mocks/obsidian'
+    }
+  },
   test: {
+    environment: 'jsdom',
     setupFiles: ['obsidian-test-mocks/vitest-setup']
   }
 });
 ```
+
+The `obsidian` package has types but no code, so Vite cannot resolve `import ... from 'obsidian'` on its own; the alias is what resolves it. For Jest, see [Test Runner Setup](https://mnaoumov.dev/obsidian-test-mocks/guides/test-runner-setup/).
 
 Then build a vault in memory and exercise the code under test:
 
@@ -73,7 +87,7 @@ library's TSDoc — is published at
 | Library | Features | How `obsidian-test-mocks` differs |
 | --- | --- | --- |
 | [`jest-environment-obsidian`](https://github.com/community-archive/jest-environment-obsidian) | Jest environment and preset; shims the `obsidian` module; reimplements Obsidian's prototype extensions; warnings for unsupported usage | Same goal as `jest-environment-obsidian`, which is archived at Obsidian 1.1.16: mocks the whole current `obsidian.d.ts` with in-memory behavior; supports Vitest as well as Jest; omits its warnings |
-| [`obsidian-mock`](https://github.com/bobhy/obsidian-mock) | Mock classes for Obsidian's API, imported from `obsidian-mock` in place of `obsidian`; TypeScript types; test utilities | Same goal as `obsidian-mock`, which is not published on npm: published on npm; mocks the `obsidian` module itself through a setup file; adds Obsidian's prototype extensions to DOM and JS builtins |
+| [`obsidian-mock`](https://github.com/bobhy/obsidian-mock) | Mock classes for Obsidian's API, imported from `obsidian-mock` in place of `obsidian`; TypeScript types; test utilities | Same goal as `obsidian-mock`, which is not published on npm: published on npm; replaces the `obsidian` module itself through an alias in the test runner's config; adds Obsidian's prototype extensions to DOM and JS builtins |
 | [`obsidian-test-kit`](https://github.com/chhoumann/obsidian-test-kit) | Vitest stub aliased as `obsidian`; jsdom polyfills for DOM helpers, `moment`, globals and animations; `@testing-library/jest-dom` matchers; stub loads in a `node` environment | Same goal as `obsidian-test-kit`: mocks every `obsidian.d.ts` member, with an in-memory vault, metadata cache and workspace; supports Jest as well as Vitest; omits its matchers and its DOM-free `node` stub |
 | [`obsimian`](https://github.com/motif-software/obsimian) | Fake `App`, `Vault` and `MetadataCache` built from JSON a companion Obsidian plugin exports from a real vault; a test vault of edge cases; Jest | Same goal as `obsimian`, inactive since 2021: computes the metadata cache from note content instead of loading an export; mocks the whole `obsidian` module rather than a few fakes passed in as arguments |
 

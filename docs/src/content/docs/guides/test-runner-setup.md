@@ -5,19 +5,33 @@ sidebar:
     order: 2
 ---
 
-Two things have to happen before a test can run plugin code: the prototype extensions and globals
-Obsidian installs have to be applied, and `import ... from 'obsidian'` has to resolve to the mocks. The
-runner-specific setup entry points do both.
+Three things have to be in place before a test can run plugin code:
+
+1. The test environment has a DOM, which `jsdom` provides.
+2. `import ... from 'obsidian'` resolves to the mocks. The `obsidian` package has types but no code, so this takes an alias in the runner's config: a setup file runs too late to change how an import resolves.
+3. The prototype extensions and globals Obsidian installs are applied, which the setup entry point does.
 
 ## Vitest
 
-Add the Vitest setup file — it patches prototypes/globals and mocks `obsidian` automatically:
+Install `jsdom`:
+
+```bash
+npm install --save-dev jsdom
+```
+
+Then set the environment, the alias and the setup file:
 
 ```typescript
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+  resolve: {
+    alias: {
+      obsidian: 'obsidian-test-mocks/obsidian'
+    }
+  },
   test: {
+    environment: 'jsdom',
     server: {
       deps: {
         inline: ['@obsidian-typings', '@mnaoumov/obsidian-lib']
@@ -34,30 +48,35 @@ export default defineConfig({
 > Vitest may fail to resolve these transitive dependencies at runtime. Add any other packages that cause
 > `Cannot find module` errors during test setup to this list.
 
-The second setup file is optional — see
-[Using with `obsidian-typings`](/obsidian-test-mocks/guides/obsidian-typings/).
+> [!NOTE]
+> Without the alias, Vite stops before any test runs, with `Failed to resolve entry for package "obsidian"` or `Failed to resolve import "obsidian"`.
 
 ## Jest
 
-Add the Jest setup file and a `moduleNameMapper` entry aliasing the `obsidian` module:
+Install the `jsdom` environment:
+
+```bash
+npm install --save-dev jest-environment-jsdom
+```
+
+Then set the environment, the alias and the setup file:
 
 ```javascript
 module.exports = {
   moduleNameMapper: {
     '^obsidian$': 'obsidian-test-mocks/obsidian'
   },
-  setupFiles: ['obsidian-test-mocks/jest-setup']
+  setupFiles: ['obsidian-test-mocks/jest-setup'],
+  testEnvironment: 'jsdom'
 };
 ```
 
 > [!NOTE]
-> Unlike Vitest, Jest requires `moduleNameMapper` because the `obsidian` npm package is types-only (no JS
-> runtime) and `jest.mock` in setup files cannot resolve it.
+> Jest 29 also needs `testEnvironmentOptions: { customExportConditions: ['node', 'node-addons'] }`. Without it, its `jsdom` environment loads the browser build of the `yaml` dependency, which is an ES module, and stops with `Cannot use import statement outside a module`.
 
 ## Other frameworks
 
-The `vitest-setup` and `jest-setup` entry points already handle prototype/global patching and `obsidian`
-module aliasing. With a different framework you do both yourself, using the generic `setup` entry point:
+With a different framework, run the tests in a DOM environment and do the other two steps yourself, using the generic `setup` entry point:
 
 1. **Prototype/global patching** — call `setup()` / `teardown()` in your lifecycle hooks:
 
@@ -72,14 +91,8 @@ module aliasing. With a different framework you do both yourself, using the gene
    ```
 
 2. **Module aliasing** — redirect `import ... from 'obsidian'` to the mocks so that your production code
-   under test receives mock implementations. For reference, here is what `vitest-setup` does:
-
-   ```typescript
-   vi.mock('obsidian', async () => await import('obsidian-test-mocks/obsidian'));
-   ```
-
-   Write something similar using your framework's module mocking API, or configure module resolution at
-   the config level (as the Jest example above does with `moduleNameMapper`).
+   under test receives mock implementations. Configure it at the config level, as the examples above do
+   with `resolve.alias` and `moduleNameMapper`.
 
 > [!WARNING]
 >

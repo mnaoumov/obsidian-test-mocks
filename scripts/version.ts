@@ -290,6 +290,7 @@ async function updateVersion(versionUpdateType: string | undefined, options: Upd
   await npmRun('spellcheck');
   await npmRun('lint:md');
   await npmRun('build');
+  await npmRun('check:quick-start');
   await npmRun('lint');
   await npmRun('test:coverage');
 
