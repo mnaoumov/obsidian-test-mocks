@@ -1,5 +1,3 @@
-import type { SearchComponent as SearchComponentOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -67,7 +65,7 @@ describe('SearchComponent', () => {
   describe('asOriginalType4__', () => {
     it('should return the same instance typed as the original', () => {
       const search = SearchComponent.create__(createDiv());
-      const original: SearchComponentOriginal = search.asOriginalType4__();
+      const original = search.asOriginalType4__();
       expect(original).toBe(search);
     });
   });

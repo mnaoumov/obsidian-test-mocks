@@ -1,5 +1,3 @@
-import type { TextComponent as TextComponentOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -73,7 +71,7 @@ describe('TextComponent', () => {
   describe('asOriginalType4__', () => {
     it('should return the same instance typed as the original', () => {
       const component = TextComponent.create__(createDiv());
-      const original: TextComponentOriginal = component.asOriginalType4__();
+      const original = component.asOriginalType4__();
       expect(original).toBe(component);
     });
   });

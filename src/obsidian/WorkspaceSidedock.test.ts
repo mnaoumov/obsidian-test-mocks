@@ -1,5 +1,3 @@
-import type { WorkspaceSidedock as WorkspaceSidedockOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -51,7 +49,7 @@ describe('WorkspaceSidedock', () => {
     it('should return the same instance typed as the original', () => {
       const app = App.createConfigured__();
       const sidedock = WorkspaceSidedock.create3__(app.workspace, 'vertical', 'left');
-      const original: WorkspaceSidedockOriginal = sidedock.asOriginalType5__();
+      const original = sidedock.asOriginalType5__();
       expect(original).toBe(sidedock);
     });
   });

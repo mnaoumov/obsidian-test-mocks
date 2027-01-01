@@ -1,5 +1,3 @@
-import type { Keymap as KeymapOriginal } from 'obsidian';
-
 import {
   afterEach,
   describe,
@@ -106,7 +104,7 @@ describe('Keymap', () => {
   describe('asOriginalType__', () => {
     it('should return the same instance typed as the original', () => {
       const keymap = Keymap.create__();
-      const original: KeymapOriginal = keymap.asOriginalType__();
+      const original = keymap.asOriginalType__();
       expect(original).toBe(keymap);
     });
   });

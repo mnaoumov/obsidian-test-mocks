@@ -20,7 +20,7 @@ describe('PrimitiveValue', () => {
   describe('asOriginalType3__', () => {
     it('should return the same instance typed as the original', () => {
       const value = new MinimalPrimitiveValue();
-      const original: PrimitiveValueOriginal<number> = value.asOriginalType3__();
+      const original = value.asOriginalType3__();
       expect(original).toBe(value);
     });
   });

@@ -1,5 +1,3 @@
-import type { Scope as ScopeOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -58,7 +56,7 @@ describe('Scope', () => {
   describe('asOriginalType__', () => {
     it('should return the same instance typed as the original', () => {
       const scope = Scope.create__();
-      const original: ScopeOriginal = scope.asOriginalType__();
+      const original = scope.asOriginalType__();
       expect(original).toBe(scope);
     });
   });

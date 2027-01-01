@@ -1,5 +1,3 @@
-import type { MetadataCache as MetadataCacheOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -657,7 +655,7 @@ homepage: "[[Fm]]"
   describe('asOriginalType2__', () => {
     it('should return the same instance typed as the original', () => {
       const app = App.createConfigured__();
-      const original: MetadataCacheOriginal = app.metadataCache.asOriginalType2__();
+      const original = app.metadataCache.asOriginalType2__();
       expect(original).toBe(app.metadataCache);
     });
   });

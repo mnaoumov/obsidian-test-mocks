@@ -45,7 +45,7 @@ describe('ValueComponent', () => {
   describe('asOriginalType2__', () => {
     it('should return the same instance via ValueComponent base class', () => {
       const comp = new BareValueComponent();
-      const original: ValueComponentOriginal<string> = comp.asOriginalType2__();
+      const original = comp.asOriginalType2__();
       expect(original).toBe(comp);
     });
   });

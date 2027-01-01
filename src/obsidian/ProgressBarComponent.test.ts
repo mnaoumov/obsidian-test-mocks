@@ -1,5 +1,3 @@
-import type { ProgressBarComponent as ProgressBarComponentOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -83,7 +81,7 @@ describe('ProgressBarComponent', () => {
   describe('asOriginalType3__', () => {
     it('should return the same instance typed as the original', () => {
       const comp = ProgressBarComponent.create__(createDiv());
-      const original: ProgressBarComponentOriginal = comp.asOriginalType3__();
+      const original = comp.asOriginalType3__();
       expect(original).toBe(comp);
     });
   });

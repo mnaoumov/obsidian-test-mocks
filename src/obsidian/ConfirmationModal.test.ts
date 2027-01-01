@@ -1,5 +1,3 @@
-import type { ConfirmationModal as ConfirmationModalOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -71,7 +69,7 @@ describe('ConfirmationModal', () => {
   describe('asOriginalType2__', () => {
     it('should return the same instance typed as the original', () => {
       const modal = createModal();
-      const original: ConfirmationModalOriginal = modal.asOriginalType2__();
+      const original = modal.asOriginalType2__();
       expect(original).toBe(modal);
     });
   });

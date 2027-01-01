@@ -1,5 +1,3 @@
-import type { SecretStorage as SecretStorageOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -78,7 +76,7 @@ describe('SecretStorage', () => {
     it('should return the same instance typed as the original', () => {
       const app = App.createConfigured__();
       const storage = SecretStorage.create2__(app);
-      const original: SecretStorageOriginal = storage.asOriginalType2__();
+      const original = storage.asOriginalType2__();
       expect(original).toBe(storage);
     });
   });

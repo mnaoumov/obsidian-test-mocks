@@ -294,7 +294,7 @@ describe('Plugin', () => {
     it('should return the same instance typed as the original', () => {
       const app = App.createConfigured__();
       const plugin = new ConcretePlugin(app, MANIFEST);
-      const original: PluginOriginal = plugin.asOriginalType2__();
+      const original = plugin.asOriginalType2__();
       expect(original).toBe(plugin);
     });
   });

@@ -1,5 +1,3 @@
-import type { SecretComponent as SecretComponentOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -57,7 +55,7 @@ describe('SecretComponent', () => {
     it('should return the same instance typed as the original', () => {
       const app = App.createConfigured__();
       const comp = SecretComponent.create__(app, createDiv());
-      const original: SecretComponentOriginal = comp.asOriginalType2__();
+      const original = comp.asOriginalType2__();
       expect(original).toBe(comp);
     });
   });

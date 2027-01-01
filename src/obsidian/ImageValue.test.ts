@@ -1,5 +1,3 @@
-import type { ImageValue as ImageValueOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -31,7 +29,7 @@ describe('ImageValue', () => {
   describe('asOriginalType5__', () => {
     it('should return the same instance typed as the original', () => {
       const value = ImageValue.create2__();
-      const original: ImageValueOriginal = value.asOriginalType5__();
+      const original = value.asOriginalType5__();
       expect(original).toBe(value);
     });
   });

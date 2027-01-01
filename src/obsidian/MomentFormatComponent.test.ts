@@ -1,5 +1,3 @@
-import type { MomentFormatComponent as MomentFormatComponentOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -64,7 +62,7 @@ describe('MomentFormatComponent', () => {
   describe('asOriginalType5__', () => {
     it('should return the same instance typed as the original', () => {
       const comp = MomentFormatComponent.create2__(createDiv());
-      const original: MomentFormatComponentOriginal = comp.asOriginalType5__();
+      const original = comp.asOriginalType5__();
       expect(original).toBe(comp);
     });
   });

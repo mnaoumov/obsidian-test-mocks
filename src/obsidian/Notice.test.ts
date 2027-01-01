@@ -1,5 +1,3 @@
-import type { Notice as NoticeOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -84,7 +82,7 @@ describe('Notice', () => {
   describe('asOriginalType__', () => {
     it('should return the same instance typed as the original', () => {
       const notice = Notice.create__('msg');
-      const original: NoticeOriginal = notice.asOriginalType__();
+      const original = notice.asOriginalType__();
       expect(original).toBe(notice);
     });
   });

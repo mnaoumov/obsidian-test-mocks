@@ -1,5 +1,3 @@
-import type { ConfirmationButton as ConfirmationButtonOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -50,7 +48,7 @@ describe('ConfirmationButton', () => {
   describe('asOriginalType3__', () => {
     it('should return the same instance typed as the original', () => {
       const button = ConfirmationButton.create2__(createDiv());
-      const original: ConfirmationButtonOriginal = button.asOriginalType3__();
+      const original = button.asOriginalType3__();
       expect(original).toBe(button);
     });
   });

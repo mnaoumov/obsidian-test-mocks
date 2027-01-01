@@ -1,5 +1,3 @@
-import type { TextFileView as TextFileViewOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -99,7 +97,7 @@ describe('TextFileView', () => {
       const app = App.createConfigured__();
       const leaf = WorkspaceLeaf.create2__(app);
       const view = new ConcreteTextFileView(leaf);
-      const original: TextFileViewOriginal = view.asOriginalType6__();
+      const original = view.asOriginalType6__();
       expect(original).toBe(view);
     });
   });

@@ -1,5 +1,3 @@
-import type { TFolder as TFolderOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -41,7 +39,7 @@ describe('TFolder', () => {
     it('should return the same instance typed as the original', () => {
       const vault = createVault();
       const folder = TFolder.create__(vault, 'my-folder');
-      const original: TFolderOriginal = folder.asOriginalType2__();
+      const original = folder.asOriginalType2__();
       expect(original).toBe(folder);
     });
   });

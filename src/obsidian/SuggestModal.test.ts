@@ -150,7 +150,7 @@ describe('SuggestModal', () => {
     it('should return the same instance typed as the original', () => {
       const app = App.createConfigured__();
       const modal = new ConcreteSuggestModal(app);
-      const original: SuggestModalOriginal<string> = modal.asOriginalType2__();
+      const original = modal.asOriginalType2__();
       expect(original).toBe(modal);
     });
   });

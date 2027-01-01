@@ -1,5 +1,3 @@
-import type { NotNullValue as NotNullValueOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -24,13 +22,13 @@ describe('NotNullValue', () => {
     it('should return the same instance typed as the original', () => {
       // ObjectValue extends NotNullValue, so we test via ObjectValue
       const value = ObjectValue.create__({});
-      const original: NotNullValueOriginal = value.asOriginalType2__();
+      const original = value.asOriginalType2__();
       expect(original).toBe(value);
     });
 
     it('should return the same instance via NotNullValue base class', () => {
       const value = new BareNotNullValue();
-      const original: NotNullValueOriginal = value.asOriginalType2__();
+      const original = value.asOriginalType2__();
       expect(original).toBe(value);
     });
   });

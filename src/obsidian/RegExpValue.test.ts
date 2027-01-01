@@ -1,5 +1,3 @@
-import type { RegExpValue as RegExpValueOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -43,7 +41,7 @@ describe('RegExpValue', () => {
   describe('asOriginalType3__', () => {
     it('should return the same instance typed as the original', () => {
       const value = RegExpValue.create__(/abc/);
-      const original: RegExpValueOriginal = value.asOriginalType3__();
+      const original = value.asOriginalType3__();
       expect(original).toBe(value);
     });
   });

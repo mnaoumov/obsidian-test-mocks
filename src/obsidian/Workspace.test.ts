@@ -1,8 +1,7 @@
 import type {
   Constructor as ConstructorOriginal,
   Menu as MenuOriginal,
-  View as ViewOriginal,
-  Workspace as WorkspaceOriginal
+  View as ViewOriginal
 } from 'obsidian';
 
 import {
@@ -119,7 +118,7 @@ describe('Workspace', () => {
   describe('asOriginalType2__()', () => {
     it('should return the same instance typed as the original', () => {
       const app = App.createConfigured__();
-      const original: WorkspaceOriginal = app.workspace.asOriginalType2__();
+      const original = app.workspace.asOriginalType2__();
       expect(original).toBe(app.workspace);
     });
   });

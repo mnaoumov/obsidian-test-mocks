@@ -1,5 +1,3 @@
-import type { RelativeDateValue as RelativeDateValueOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -56,7 +54,7 @@ describe('RelativeDateValue', () => {
   describe('asOriginalType4__', () => {
     it('should return the same instance typed as the original', () => {
       const value = RelativeDateValue.create2__(new Date());
-      const original: RelativeDateValueOriginal = value.asOriginalType4__();
+      const original = value.asOriginalType4__();
       expect(original).toBe(value);
     });
   });

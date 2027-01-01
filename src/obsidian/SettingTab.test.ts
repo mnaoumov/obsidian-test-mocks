@@ -1,7 +1,4 @@
-import type {
-  SettingDefinitionItem as SettingDefinitionItemOriginal,
-  SettingTab as SettingTabOriginal
-} from 'obsidian';
+import type { SettingDefinitionItem as SettingDefinitionItemOriginal } from 'obsidian';
 
 import {
   describe,
@@ -187,7 +184,7 @@ describe('SettingTab', () => {
     it('should return the same instance typed as the original', () => {
       const app = App.createConfigured__();
       const tab = new ConcreteSettingTab(app);
-      const original: SettingTabOriginal = tab.asOriginalType__();
+      const original = tab.asOriginalType__();
       expect(original).toBe(tab);
     });
   });

@@ -1,5 +1,3 @@
-import type { PluginSettingTab as PluginSettingTabOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -46,7 +44,7 @@ describe('PluginSettingTab', () => {
       const app = App.createConfigured__();
       const plugin = strictProxy<Plugin>({ app });
       const tab = new ConcretePluginSettingTab(app, plugin);
-      const original: PluginSettingTabOriginal = tab.asOriginalType2__();
+      const original = tab.asOriginalType2__();
       expect(original).toBe(tab);
     });
   });

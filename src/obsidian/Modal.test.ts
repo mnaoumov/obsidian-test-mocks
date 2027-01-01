@@ -1,5 +1,3 @@
-import type { Modal as ModalOriginal } from 'obsidian';
-
 import {
   beforeEach,
   describe,
@@ -126,7 +124,7 @@ describe('Modal', () => {
   describe('asOriginalType__', () => {
     it('should return the same instance typed as the original', () => {
       const modal = Modal.create__(app);
-      const original: ModalOriginal = modal.asOriginalType__();
+      const original = modal.asOriginalType__();
       expect(original).toBe(modal);
     });
   });

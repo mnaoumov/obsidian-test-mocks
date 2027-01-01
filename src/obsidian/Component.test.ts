@@ -1,5 +1,3 @@
-import type { Component as ComponentOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -28,7 +26,7 @@ describe('Component', () => {
   describe('asOriginalType__', () => {
     it('should return the same instance typed as the original obsidian type', () => {
       const component = Component.create__();
-      const original: ComponentOriginal = component.asOriginalType__();
+      const original = component.asOriginalType__();
       expect(original).toBe(component);
     });
   });

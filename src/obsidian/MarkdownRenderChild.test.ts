@@ -1,5 +1,3 @@
-import type { MarkdownRenderChild as MarkdownRenderChildOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -24,7 +22,7 @@ describe('MarkdownRenderChild', () => {
   describe('asOriginalType2__', () => {
     it('should return the same instance typed as the original', () => {
       const child = MarkdownRenderChild.create2__(createDiv());
-      const original: MarkdownRenderChildOriginal = child.asOriginalType2__();
+      const original = child.asOriginalType2__();
       expect(original).toBe(child);
     });
   });

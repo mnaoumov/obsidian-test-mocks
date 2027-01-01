@@ -1,5 +1,3 @@
-import type { WorkspaceItem as WorkspaceItemOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -27,13 +25,13 @@ describe('WorkspaceItem', () => {
   describe('asOriginalType2__()', () => {
     it('should return the same instance typed as the original', () => {
       const item = WorkspaceFloating.create2__();
-      const original: WorkspaceItemOriginal = item.asOriginalType2__();
+      const original = item.asOriginalType2__();
       expect(original).toBe(item);
     });
 
     it('should return the same instance via WorkspaceItem base class', () => {
       const item = new BareWorkspaceItem();
-      const original: WorkspaceItemOriginal = item.asOriginalType2__();
+      const original = item.asOriginalType2__();
       expect(original).toBe(item);
     });
   });

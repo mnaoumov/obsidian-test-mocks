@@ -1,7 +1,4 @@
-import type {
-  EventRef as EventRefOriginal,
-  Events as EventsOriginal
-} from 'obsidian';
+import type { EventRef as EventRefOriginal } from 'obsidian';
 
 import {
   describe,
@@ -31,7 +28,7 @@ describe('Events', () => {
   describe('asOriginalType__', () => {
     it('should return the same instance typed as the original obsidian type', () => {
       const events = Events.create__();
-      const original: EventsOriginal = events.asOriginalType__();
+      const original = events.asOriginalType__();
       expect(original).toBe(events);
     });
   });

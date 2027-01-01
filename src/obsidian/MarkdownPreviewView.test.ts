@@ -1,5 +1,3 @@
-import type { MarkdownPreviewView as MarkdownPreviewViewOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -95,7 +93,7 @@ describe('MarkdownPreviewView', () => {
   describe('asOriginalType4__', () => {
     it('should return the same instance typed as the original', async () => {
       const view = await createPreviewView();
-      const original: MarkdownPreviewViewOriginal = view.asOriginalType4__();
+      const original = view.asOriginalType4__();
       expect(original).toBe(view);
     });
   });

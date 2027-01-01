@@ -1,5 +1,3 @@
-import type { TagValue as TagValueOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -97,7 +95,7 @@ describe('TagValue', () => {
   describe('asOriginalType5__', () => {
     it('should return the same instance typed as the original', () => {
       const value = TagValue.create2__('#tag');
-      const original: TagValueOriginal = value.asOriginalType5__();
+      const original = value.asOriginalType5__();
       expect(original).toBe(value);
     });
   });

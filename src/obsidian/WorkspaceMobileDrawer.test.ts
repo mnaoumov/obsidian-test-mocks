@@ -1,5 +1,3 @@
-import type { WorkspaceMobileDrawer as WorkspaceMobileDrawerOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -45,7 +43,7 @@ describe('WorkspaceMobileDrawer', () => {
   describe('asOriginalType4__()', () => {
     it('should return the same instance typed as the original', () => {
       const drawer = WorkspaceMobileDrawer.create2__();
-      const original: WorkspaceMobileDrawerOriginal = drawer.asOriginalType4__();
+      const original = drawer.asOriginalType4__();
       expect(original).toBe(drawer);
     });
   });

@@ -1,5 +1,3 @@
-import type { ItemView as ItemViewOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -51,7 +49,7 @@ describe('ItemView', () => {
   describe('asOriginalType3__', () => {
     it('should return the same instance typed as the original', () => {
       const view = createItemView();
-      const original: ItemViewOriginal = view.asOriginalType3__();
+      const original = view.asOriginalType3__();
       expect(original).toBe(view);
     });
   });

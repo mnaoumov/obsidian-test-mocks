@@ -1,5 +1,3 @@
-import type { FileView as FileViewOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -45,7 +43,7 @@ describe('FileView', () => {
   describe('asOriginalType4__', () => {
     it('should return the same instance typed as the original obsidian type', () => {
       const view = createFileView();
-      const original: FileViewOriginal = view.asOriginalType4__();
+      const original = view.asOriginalType4__();
       expect(original).toBe(view);
     });
   });

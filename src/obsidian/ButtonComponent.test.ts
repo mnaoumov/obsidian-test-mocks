@@ -1,5 +1,3 @@
-import type { ButtonComponent as ButtonComponentOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -42,7 +40,7 @@ describe('ButtonComponent', () => {
   describe('asOriginalType2__', () => {
     it('should return the same instance typed as the original obsidian type', () => {
       const button = createButton();
-      const original: ButtonComponentOriginal = button.asOriginalType2__();
+      const original = button.asOriginalType2__();
       expect(original).toBe(button);
     });
   });

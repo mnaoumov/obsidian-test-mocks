@@ -1,7 +1,6 @@
 import type {
   IconName as IconNameOriginal,
-  ViewStateResult as ViewStateResultOriginal,
-  WorkspaceLeaf as WorkspaceLeafOriginal
+  ViewStateResult as ViewStateResultOriginal
 } from 'obsidian';
 
 import {
@@ -120,7 +119,7 @@ describe('WorkspaceLeaf', () => {
     it('should return the same instance typed as the original', () => {
       const app = App.createConfigured__();
       const leaf = WorkspaceLeaf.create2__(app);
-      const original: WorkspaceLeafOriginal = leaf.asOriginalType3__();
+      const original = leaf.asOriginalType3__();
       expect(original).toBe(leaf);
     });
   });

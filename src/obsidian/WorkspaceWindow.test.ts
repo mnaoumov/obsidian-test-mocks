@@ -1,5 +1,3 @@
-import type { WorkspaceWindow as WorkspaceWindowOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -44,7 +42,7 @@ describe('WorkspaceWindow', () => {
     it('should return the same instance typed as the original', () => {
       const app = App.createConfigured__();
       const win = WorkspaceWindow.create3__(app.workspace);
-      const original: WorkspaceWindowOriginal = win.asOriginalType6__();
+      const original = win.asOriginalType6__();
       expect(original).toBe(win);
     });
   });

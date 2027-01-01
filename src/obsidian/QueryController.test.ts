@@ -1,5 +1,3 @@
-import type { QueryController as QueryControllerOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -26,7 +24,7 @@ describe('QueryController', () => {
     it('should return the same instance typed as the original', () => {
       const app = App.createConfigured__();
       const ctrl = QueryController.create2__(app, null, createDiv());
-      const original: QueryControllerOriginal = ctrl.asOriginalType2__();
+      const original = ctrl.asOriginalType2__();
       expect(original).toBe(ctrl);
     });
   });

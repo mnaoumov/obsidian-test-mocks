@@ -211,9 +211,11 @@ export class ObjectValue extends NotNullValue {
 }
 
 function findKeyInsensitive(data: Record<string, unknown>, key: string): string {
+  // Read before the check below, which narrows `data` to `never` where it fails.
+  const dataKeys = Object.keys(data);
   if (Object.hasOwn(data, key)) {
     return key;
   }
   const lowerCaseKey = key.toLowerCase();
-  return Object.keys(data).find((dataKey) => dataKey.toLowerCase() === lowerCaseKey) ?? key;
+  return dataKeys.find((dataKey) => dataKey.toLowerCase() === lowerCaseKey) ?? key;
 }

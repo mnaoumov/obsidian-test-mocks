@@ -73,7 +73,7 @@ describe('PopoverSuggest', () => {
     it('should return the same instance typed as the original', () => {
       const app = App.createConfigured__();
       const suggest = new ConcretePopoverSuggest(app);
-      const original: PopoverSuggestOriginal<string> = suggest.asOriginalType__();
+      const original = suggest.asOriginalType__();
       expect(original).toBe(suggest);
     });
   });

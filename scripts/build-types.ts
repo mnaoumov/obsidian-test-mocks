@@ -1,5 +1,5 @@
 import { wrapCliTask } from '@mnaoumov/typescript-dev-toolkit/cli-utils';
-import { resolveToolCommand } from '@mnaoumov/typescript-dev-toolkit/package-manager';
+import { resolveNativeTscCommand } from '@mnaoumov/typescript-dev-toolkit/native-typescript';
 import { execFromRoot } from '@mnaoumov/typescript-dev-toolkit/root';
 import {
   mkdirSync,
@@ -33,7 +33,7 @@ function collectFiles(directory: string, extension: string): string[] {
 }
 
 async function main(): Promise<void> {
-  await execFromRoot([...resolveToolCommand({ tool: 'tsc' }), '--project', 'tsconfig.build.json']);
+  await execFromRoot([...resolveNativeTscCommand(), '--project', 'tsconfig.build.json']);
 
   const dtsFiles = collectFiles(ESM_DIR, '.d.ts');
 

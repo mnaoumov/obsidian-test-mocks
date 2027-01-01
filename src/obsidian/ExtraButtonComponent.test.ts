@@ -1,5 +1,3 @@
-import type { ExtraButtonComponent as ExtraButtonComponentOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -32,7 +30,7 @@ describe('ExtraButtonComponent', () => {
   describe('asOriginalType2__', () => {
     it('should return the same instance typed as the original obsidian type', () => {
       const button = createExtraButton();
-      const original: ExtraButtonComponentOriginal = button.asOriginalType2__();
+      const original = button.asOriginalType2__();
       expect(original).toBe(button);
     });
   });

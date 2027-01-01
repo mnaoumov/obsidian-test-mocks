@@ -1,5 +1,3 @@
-import type { UrlValue as UrlValueOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -68,7 +66,7 @@ describe('UrlValue', () => {
   describe('asOriginalType5__', () => {
     it('should return the same instance typed as the original', () => {
       const value = UrlValue.create2__('https://example.com');
-      const original: UrlValueOriginal = value.asOriginalType5__();
+      const original = value.asOriginalType5__();
       expect(original).toBe(value);
     });
   });

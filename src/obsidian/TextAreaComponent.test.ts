@@ -1,5 +1,3 @@
-import type { TextAreaComponent as TextAreaComponentOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -22,7 +20,7 @@ describe('TextAreaComponent', () => {
   describe('asOriginalType4__', () => {
     it('should return the same instance typed as the original', () => {
       const component = TextAreaComponent.create__(createDiv());
-      const original: TextAreaComponentOriginal = component.asOriginalType4__();
+      const original = component.asOriginalType4__();
       expect(original).toBe(component);
     });
   });

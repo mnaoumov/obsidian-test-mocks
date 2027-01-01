@@ -1,5 +1,3 @@
-import type { SliderComponent as SliderComponentOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -272,7 +270,7 @@ describe('SliderComponent', () => {
   describe('asOriginalType3__', () => {
     it('should return the same instance typed as the original', () => {
       const slider = SliderComponent.create__(createDiv());
-      const original: SliderComponentOriginal = slider.asOriginalType3__();
+      const original = slider.asOriginalType3__();
       expect(original).toBe(slider);
     });
   });

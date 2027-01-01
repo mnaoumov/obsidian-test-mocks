@@ -1,5 +1,3 @@
-import type { HTMLValue as HTMLValueOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -34,7 +32,7 @@ describe('HTMLValue', () => {
   describe('asOriginalType5__', () => {
     it('should return the same instance typed as the original', () => {
       const value = HTMLValue.create2__();
-      const original: HTMLValueOriginal = value.asOriginalType5__();
+      const original = value.asOriginalType5__();
       expect(original).toBe(value);
     });
   });

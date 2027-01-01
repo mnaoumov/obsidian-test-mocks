@@ -1,6 +1,5 @@
 import type {
   HoverParent as HoverParentOriginal,
-  HoverPopover as HoverPopoverOriginal,
   WorkspaceLeaf as WorkspaceLeafOriginal
 } from 'obsidian';
 
@@ -49,7 +48,7 @@ describe('HoverPopover', () => {
   describe('asOriginalType2__', () => {
     it('should return the same instance typed as the original obsidian type', () => {
       const popover = createPopover();
-      const original: HoverPopoverOriginal = popover.asOriginalType2__();
+      const original = popover.asOriginalType2__();
       expect(original).toBe(popover);
     });
   });
