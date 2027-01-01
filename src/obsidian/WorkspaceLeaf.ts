@@ -22,6 +22,8 @@ import type {
 import type { App } from './App.ts';
 import type { TFile } from './TFile.ts';
 
+import { castTo } from '../internal/castTo.ts';
+import { isExternalFilePath } from '../internal/external-file-path.ts';
 import {
   noop,
   noopAsync
@@ -34,6 +36,9 @@ import {
   EMPTY_VIEW_TYPE
 } from '../internal/views/workspace-layout.ts';
 import { FileView } from './FileView.ts';
+import { parseLinktext } from './functions/parseLinktext.ts';
+import { Notice } from './Notice.ts';
+import { Platform } from './vars/Platform.ts';
 import { View } from './View.ts';
 import { WorkspaceItem } from './WorkspaceItem.ts';
 
@@ -391,6 +396,52 @@ export class WorkspaceLeaf extends WorkspaceItem {
     };
 
     await this.setViewState(viewState, openState.eState);
+  }
+
+  /**
+   * Opens a link in the leaf, as Obsidian does. The path part of the link is looked up through
+   * `metadataCache.getFirstLinkpathDest`, and the subpath, `#` included, goes into the ephemeral state as `subpath`.
+   *
+   * A link that matches no file creates the note through `fileManager.createNewNote` and opens it with
+   * `state.mode` set to `'source'`. Its subpath is dropped, and on mobile an active leaf also gets `focus` and
+   * `focusOnMobile` in its ephemeral state, unless `rename` is set there. When the link or the source is outside the
+   * vault, no note is created and a notice says the file does not exist.
+   *
+   * A failure, such as a name with characters a file name may not hold, is shown in a notice and logged, never thrown.
+   *
+   * @param linktext - The link text, with or without a `#` subpath.
+   * @param sourcePath - The path of the note the link is in.
+   * @param openViewState - The state, ephemeral state, active flag and link group to open the file with. Obsidian
+   *   writes its additions into this object, and the mock leaves it as it is.
+   */
+  public async openLinkText(linktext: string, sourcePath: string, openViewState: OpenViewStateOriginal = {}): Promise<void> {
+    const { fileManager, metadataCache, workspace } = this.app__;
+    try {
+      const { path, subpath } = parseLinktext(linktext);
+      const state = { ...openViewState.state };
+      const ephemeralState = { ...openViewState.eState };
+      let file = metadataCache.getFirstLinkpathDest(path, sourcePath);
+      if (file) {
+        if (subpath) {
+          ephemeralState['subpath'] = subpath;
+        }
+      } else if (isExternalFilePath(path) || isExternalFilePath(sourcePath)) {
+        Notice.create__(`The file or folder “${path}” does not exist.`);
+        return;
+      } else {
+        file = await fileManager.createNewNote({ name: path, sourcePath });
+        state['mode'] = 'source';
+        if (Platform.isMobile && !ephemeralState['rename'] && (openViewState.active ?? this === workspace.activeLeaf)) {
+          ephemeralState['focus'] ??= true;
+          ephemeralState['focusOnMobile'] ??= true;
+        }
+      }
+      // eslint-disable-next-line unicorn/name-replacements -- `eState` is Obsidian's own spelling on `OpenViewState`.
+      await this.openFile(file, { ...openViewState, eState: ephemeralState, state });
+    } catch (error) {
+      Notice.create__(castTo<Error>(error).message);
+      console.error(error);
+    }
   }
 
   /**

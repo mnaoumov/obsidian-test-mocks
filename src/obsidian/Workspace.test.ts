@@ -1359,13 +1359,35 @@ describe('Workspace', () => {
       expect(collectAllLeaves(app).length).toBe(leavesBefore.length + 1);
     });
 
-    it('should do nothing when link cannot be resolved', async () => {
+    it('should create and open the note of a link that matches no file', async () => {
       const app = App.createConfigured__();
-      const leavesBefore = collectAllLeaves(app);
 
       await app.workspace.openLinkText('nonexistent', '');
 
-      expect(collectAllLeaves(app).length).toBe(leavesBefore.length);
+      expect(app.vault.getFileByPath('nonexistent.md')).not.toBeNull();
+      expect(app.workspace.getActiveFile()?.path).toBe('nonexistent.md');
+    });
+
+    it('should hand the subpath and the view state on to the leaf', async () => {
+      const app = App.createConfigured__({ files: { 'note.md': '# Heading' } });
+
+      // eslint-disable-next-line unicorn/name-replacements -- `eState` is Obsidian's own spelling on `OpenViewState`.
+      await app.workspace.openLinkText('note#Heading', '', false, { eState: { line: EPHEMERAL_LINE } });
+
+      expect(app.workspace.getActiveFile()?.path).toBe('note.md');
+      expect(app.workspace.activeLeaf?.getEphemeralState()).toMatchObject({ line: EPHEMERAL_LINE, subpath: '#Heading' });
+    });
+
+    it('should leave the active leaf alone when new tabs do not take the focus', async () => {
+      const app = App.createConfigured__({ files: { 'first.md': '', 'second.md': '' } });
+      await app.workspace.openLinkText('first', '');
+      const active = app.workspace.activeLeaf;
+      app.vault.setConfig('focusNewTab', false);
+
+      await app.workspace.openLinkText('second', '', 'tab');
+
+      expect(app.workspace.activeLeaf).toBe(active);
+      expect(collectAllLeaves(app).map((leaf) => leaf.file__?.path)).toContain('second.md');
     });
   });
 
