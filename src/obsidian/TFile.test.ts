@@ -60,6 +60,14 @@ describe('TFile', () => {
     expect(file.extension).toBe('');
   });
 
+  it('should lower-case the extension and keep the name', () => {
+    const file = TFile.create__(createVault(), 'folder/NOTE.MD');
+    expect(file.basename).toBe('NOTE');
+    expect(file.extension).toBe('md');
+    expect(file.name).toBe('NOTE.MD');
+    expect(file.getShortName()).toBe('NOTE');
+  });
+
   it('should have default stat values', () => {
     const vault = createVault();
     const file = TFile.create__(vault, 'note.md');

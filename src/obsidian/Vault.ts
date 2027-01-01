@@ -13,6 +13,7 @@ import type {
 import type { TAbstractFile } from './TAbstractFile.ts';
 
 import { castTo } from '../internal/castTo.ts';
+import { splitFileName } from '../internal/file-name.ts';
 import { InMemoryAdapter } from '../internal/in-memory-adapter.ts';
 import {
   noop,
@@ -608,16 +609,20 @@ export class Vault extends Events {
 
   /**
    * Reads a plaintext file, transforms its text with a synchronous function, writes the result back, then refreshes
-   * its `stat` and fires `modify`. Obsidian does this atomically; the mock simply runs the steps in order.
+   * its `stat` and fires `modify`. As in Obsidian, text that comes back unchanged is not written and fires nothing.
+   * Obsidian does this atomically; the mock simply runs the steps in order.
    *
    * @param file - The file to process.
    * @param $function - Returns the new text for the current text.
    * @param options - Write options such as timestamps to set.
-   * @returns The text that was written.
+   * @returns The new text.
    */
   public async process(file: TFile, $function: (data: string) => string, options?: DataWriteOptionsOriginal): Promise<string> {
     const content = await this.adapter.read(file.path);
     const result = $function(content);
+    if (result === content) {
+      return result;
+    }
     await this.adapter.write(file.path, result, options);
     this.refreshStat__(file);
     this.trigger('modify', file);
@@ -868,9 +873,9 @@ export class Vault extends Events {
     file.path = newPath;
     file.name = ensureNonNullable(newPath.split('/').at(-1));
     if (file instanceof TFile) {
-      const dotIndex = file.name.lastIndexOf('.');
-      file.extension = dotIndex === -1 ? '' : file.name.slice(dotIndex + 1);
-      file.basename = dotIndex === -1 ? file.name : file.name.slice(0, dotIndex);
+      const { basename, extension } = splitFileName(file.name);
+      file.basename = basename;
+      file.extension = extension;
     }
 
     this.setVaultAbstractFile__(newPath, file);

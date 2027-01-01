@@ -18,6 +18,7 @@ import type { App } from './App.ts';
 import type { TFile } from './TFile.ts';
 import type { Vault } from './Vault.ts';
 
+import { splitFileName } from '../internal/file-name.ts';
 import { parseMarkdownContent } from '../internal/markdown-parser/markdown-parser.ts';
 import {
   noop,
@@ -27,6 +28,11 @@ import { strictProxy } from '../internal/strict-proxy.ts';
 import { Events } from './Events.ts';
 import { iterateRefs } from './functions/iterateRefs.ts';
 import { TFile as TFileClass } from './TFile.ts';
+
+interface RelativePathParts {
+  readonly folderPrefix: string;
+  readonly rest: string;
+}
 
 /**
  * Mock of Obsidian's `MetadataCache`.
@@ -243,7 +249,7 @@ export class MetadataCache extends Events {
     }
 
     const name = shouldOmitExtension ? file.basename : file.name;
-    const destinations = this.getNameDestinations(stripSubpath(name));
+    const destinations = this.getLinkpathDest(stripSubpath(name), sourcePath);
     return destinations.length === 1 && destinations[0] === file ? name : path;
   }
 
@@ -259,7 +265,7 @@ export class MetadataCache extends Events {
     if (cache) {
       return cache;
     }
-    return !path.endsWith(MD_EXTENSION_SUFFIX) && Object.hasOwn(this.fileCache, path) ? {} : null;
+    return !isNotePath(path) && Object.hasOwn(this.fileCache, path) ? {} : null;
   }
 
   /**
@@ -273,21 +279,78 @@ export class MetadataCache extends Events {
   }
 
   /**
-   * Gets the best-matching file for a linkpath.
-   *
-   * As in Obsidian, the link names a whole file name: `linkpath` itself when its name holds a dot, and then `linkpath`
-   * plus `.md`. So `[[note]]` never reaches `note.png`. For each of the two the mock tries, in order, the file at that
-   * path and the first vault file of that name, then the same again ignoring case, as Obsidian's own link index does, so
-   * `[[homepage]]` reaches `HomePage.md`. It does not prefer files near the source path.
+   * Gets the best-matching file for a linkpath: the first one {@link MetadataCache.getLinkpathDest} answers.
    *
    * @param linkpath - The path part of a link, without any `#` subpath.
-   * @param _sourcePath - The path of the note the link is in; ignored by the mock.
+   * @param sourcePath - The path of the note the link is in.
    * @returns The matching file, or `null` when none matches.
    */
   // eslint-disable-next-line unicorn/name-replacements -- `getFirstLinkpathDest` is Obsidian's own spelling; the mock has to answer to the name callers actually use.
-  public getFirstLinkpathDest(linkpath: string, _sourcePath: string): null | TFile {
-    const found = getFileName(linkpath).includes('.') ? this.findFile(linkpath) : null;
-    return found ?? this.findFile(`${linkpath}${MD_EXTENSION_SUFFIX}`);
+  public getFirstLinkpathDest(linkpath: string, sourcePath: string): null | TFile {
+    return this.getLinkpathDest(linkpath, sourcePath)[0] ?? null;
+  }
+
+  /**
+   * Gets every file a linkpath can mean, the best match first. Ported from Obsidian, quirks included.
+   *
+   * - An empty linkpath, as in `[[#Heading]]`, means the source file itself.
+   * - Files are looked up by their whole name, ignoring case: the linkpath's own name when it holds a dot, and the name plus
+   *   `.md` when that finds none. So `[[note]]` never reaches `note.png`, and `[[x/v1.2]]` does not reach `x/v1.2.md`
+   *   while another folder holds a file named `v1.2`.
+   * - A linkpath that is a file's full path, or a `./` or `../` path that leads to one from the source's folder, answers
+   *   that file alone. One that starts with `/` answers nothing else.
+   * - Otherwise it answers the files whose path ends with the linkpath: first those whose path starts with the source's
+   *   folder, then the others, the shorter paths first in both groups. For a `./` or `../` path it is the folder that path
+   *   leads to.
+   * - From a file outside the vault it answers nothing. Obsidian finds a file beside that one when it has loaded it, and the
+   *   mock loads no such files.
+   *
+   * @param linkpath - The path part of a link, without any `#` subpath.
+   * @param sourcePath - The path of the note the link is in.
+   * @returns The matching files; empty when none matches.
+   */
+  // eslint-disable-next-line unicorn/name-replacements -- `getLinkpathDest` is Obsidian's own spelling; the mock has to answer to the name callers actually use.
+  public getLinkpathDest(linkpath: string, sourcePath: string): TFile[] {
+    const sourceFile = linkpath === '' ? this.app.vault.getFileByPath(sourcePath) : null;
+    if (sourceFile) {
+      return [sourceFile];
+    }
+    if (sourcePath.startsWith(EXTERNAL_FILE_PATH_PREFIX)) {
+      return [];
+    }
+
+    let target = linkpath.toLowerCase();
+    let candidates = getFileName(target).includes('.') ? this.getFilesNamed(getFileName(target)) : [];
+    if (candidates.length === 0) {
+      target += MD_EXTENSION_SUFFIX;
+      candidates = this.getFilesNamed(getFileName(target));
+    }
+
+    let nearFolder = getParentPath(sourcePath).toLowerCase();
+    if (target.startsWith('./') || target.startsWith('../')) {
+      // As in Obsidian, the files near the source are then those of the folder the link leads to.
+      const { folderPrefix, rest } = resolveRelativePath(target, nearFolder);
+      nearFolder = folderPrefix;
+      target = folderPrefix + rest;
+    }
+    if (target.startsWith('/')) {
+      target = target.slice(1);
+    }
+
+    const exactMatch = candidates.find((file) => file.path.toLowerCase() === target);
+    if (exactMatch) {
+      return [exactMatch];
+    }
+    if (linkpath.startsWith('/')) {
+      return [];
+    }
+
+    // Plain string tests, as in Obsidian: `b` is also the start of `bb/note.md`, and `ub/note.md` the end of `sub/note.md`.
+    const matches = candidates
+      .filter((file) => file.path.toLowerCase().endsWith(target))
+      .sort((file1, file2) => file1.path.length - file2.path.length);
+    const nearFiles = new Set(matches.filter((file) => file.path.toLowerCase().startsWith(nearFolder)));
+    return [...nearFiles, ...matches.filter((file) => !nearFiles.has(file))];
   }
 
   /**
@@ -366,7 +429,8 @@ export class MetadataCache extends Events {
    * This runs the SAME bookkeeping the automatic index does — it writes `cache__`, refreshes
    * `fileCache` / `metadataCache` and the `resolvedLinks` / `unresolvedLinks` graph, and fires
    * `changed` as `(file, content, cache)`, the shape real Obsidian emits — so a consumer's handler
-   * and a later `getCacheSafe` both see the override rather than a stale parse.
+   * and a later `getCacheSafe` both see the override rather than a stale parse. `resolve`, `resolved` and `finished`
+   * follow in one microtask, as after a modify.
    *
    * The file's own content is read from the vault and passed as the event's `data`; only the metadata
    * is overridden, never the bytes.
@@ -405,23 +469,6 @@ export class MetadataCache extends Events {
   }
 
   /**
-   * Finds the file a whole path or file name stands for. Obsidian looks it up without regard to case; here an exact match
-   * still wins, so a vault holding both spellings answers the exact one.
-   *
-   * @param pathOrName - The path or the file name, with its extension.
-   * @returns The file, or `null` when none matches.
-   */
-  private findFile(pathOrName: string): null | TFile {
-    const files = this.app.vault.getFiles();
-    const lowerCasePathOrName = pathOrName.toLowerCase();
-    return this.app.vault.getFileByPath(pathOrName)
-      ?? files.find((file) => file.name === pathOrName)
-      ?? files.find((file) => file.path.toLowerCase() === lowerCasePathOrName)
-      ?? files.find((file) => file.name.toLowerCase() === lowerCasePathOrName)
-      ?? null;
-  }
-
-  /**
    * Gets the files with a link, resolved or not, whose target has one of the given file names. As in Obsidian, only the
    * name is compared, ignoring case and the folder, so the result can hold a file whose links come out the same.
    *
@@ -441,30 +488,6 @@ export class MetadataCache extends Events {
 
   private getFilesNamed(lowerCaseName: string): TFile[] {
     return this.app.vault.getFiles().filter((candidate) => candidate.name.toLowerCase() === lowerCaseName);
-  }
-
-  /**
-   * Resolves a bare link name the way Obsidian's `getLinkpathDest` does: by case-insensitive file name, trying the
-   * name itself when it has an extension and the name plus `.md` otherwise, and preferring a root-level file of that
-   * name when several match.
-   *
-   * @param linkName - The link name, without a folder or subpath.
-   * @returns The files the name resolves to.
-   */
-  private getNameDestinations(linkName: string): TFile[] {
-    let key = linkName.toLowerCase();
-    let candidates = key.includes('.') ? this.getFilesNamed(key) : [];
-    if (candidates.length === 0) {
-      key += '.md';
-      candidates = this.getFilesNamed(key);
-    }
-
-    if (candidates.length <= 1) {
-      return candidates;
-    }
-
-    const rootFile = candidates.find((candidate) => candidate.path.toLowerCase() === key);
-    return rootFile ? [rootFile] : candidates;
   }
 
   private handleCreate(file: unknown): void {
@@ -514,7 +537,7 @@ export class MetadataCache extends Events {
       if (noteCache) {
         this.cache__.set(file.path, noteCache);
       }
-    } else if (cache && !oldPath.endsWith(MD_EXTENSION_SUFFIX)) {
+    } else if (cache && !isNotePath(oldPath)) {
       // Only `setCache__` or a direct write gives such a file metadata, so it stays with the file.
       this.cache__.set(file.path, cache);
     }
@@ -632,11 +655,7 @@ export class MetadataCache extends Events {
     const unresolved: Record<string, number> = {};
     const references = [...(cache.links ?? []), ...(cache.embeds ?? []), ...(cache.frontmatterLinks ?? [])];
     for (const reference of references) {
-      const hashIndex = reference.link.indexOf('#');
-      const linkpath = hashIndex === -1 ? reference.link : reference.link.slice(0, hashIndex);
-      if (linkpath === '') {
-        continue;
-      }
+      const linkpath = stripSubpath(reference.link);
       const destination = this.getFirstLinkpathDest(linkpath, sourcePath);
       if (destination) {
         resolved[destination.path] = (resolved[destination.path] ?? 0) + 1;
@@ -650,6 +669,7 @@ export class MetadataCache extends Events {
   }
 }
 
+const EXTERNAL_FILE_PATH_PREFIX = 'file:';
 const HASH_INITIAL = 5381;
 const HASH_MULTIPLIER = 33;
 const HASH_MODULUS = 2_147_483_647;
@@ -690,6 +710,11 @@ function hashContent(content: string): string {
   return hash.toString(HEX_RADIX);
 }
 
+// Whether a path is a Markdown file's, in any case.
+function isNotePath(path: string): boolean {
+  return splitFileName(getFileName(path)).extension === 'md';
+}
+
 // Moves a record's entry to another key, when there is one.
 function moveKey<T>(record: Record<string, T>, oldKey: string, newKey: string): void {
   if (!Object.hasOwn(record, oldKey)) {
@@ -700,11 +725,20 @@ function moveKey<T>(record: Record<string, T>, oldKey: string, newKey: string): 
   delete record[oldKey];
 }
 
+// The folder a `./` or `../` path leads to, with its trailing slash, and the rest of the path. Going up from the root stays there.
+function resolveRelativePath(path: string, sourceFolder: string): RelativePathParts {
+  let folder = sourceFolder;
+  let rest = path.startsWith('./') ? path.slice('./'.length) : path;
+  while (rest.startsWith('../')) {
+    rest = rest.slice('../'.length);
+    folder = getParentPath(folder);
+  }
+  return { folderPrefix: folder === '' ? '' : `${folder}/`, rest };
+}
+
 // A linkpath without the `.md` of its file name, in any case.
 function stripMdExtension(linkpath: string): string {
-  const name = getFileName(linkpath);
-  const hasMdExtension = name.length > MD_EXTENSION_SUFFIX.length && name.toLowerCase().endsWith(MD_EXTENSION_SUFFIX);
-  return hasMdExtension ? linkpath.slice(0, -MD_EXTENSION_SUFFIX.length) : linkpath;
+  return isNotePath(linkpath) ? linkpath.slice(0, -MD_EXTENSION_SUFFIX.length) : linkpath;
 }
 
 // A linkpath without its `#` subpath.

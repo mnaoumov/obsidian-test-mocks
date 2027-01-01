@@ -683,7 +683,6 @@
   "MetadataCache.getFileInfo",
   "MetadataCache.getFrontmatterPropertyValuesForKey",
   "MetadataCache.getLinkSuggestions",
-  "MetadataCache.getLinkpathDest",
   "MetadataCache.getLinks",
   "MetadataCache.getTags",
   "MetadataCache.initialize",

@@ -728,6 +728,17 @@ describe('Vault', () => {
   });
 
   describe('process()', () => {
+    it('should neither write nor trigger modify when the text comes back unchanged', async () => {
+      const app = App.createConfigured__({ files: { 'note.md': 'text' } });
+      const file = ensureNonNullable(app.vault.getFileByPath('note.md'));
+      const handler = vi.fn();
+      app.vault.on('modify', handler);
+      const write = vi.spyOn(app.vault.adapter, 'write');
+      expect(await app.vault.process(file, (data) => data)).toBe('text');
+      expect(write).not.toHaveBeenCalled();
+      expect(handler).not.toHaveBeenCalled();
+    });
+
     it('should read, transform, and write content', async () => {
       const app = App.createConfigured__({ files: { 'note.md': 'hello' } });
       const file = ensureNonNullable(app.vault.getFileByPath('note.md'));
@@ -742,7 +753,7 @@ describe('Vault', () => {
       const file = ensureNonNullable(app.vault.getFileByPath('note.md'));
       const handler = vi.fn();
       app.vault.on('modify', handler);
-      await app.vault.process(file, (d) => d);
+      await app.vault.process(file, (data) => `${data} more`);
       expect(handler).toHaveBeenCalledWith(file);
     });
   });
@@ -804,6 +815,14 @@ describe('Vault', () => {
       app.vault.on('rename', handler);
       await app.vault.rename(file, 'new.md');
       expect(handler).toHaveBeenCalledWith(file, 'old.md');
+    });
+
+    it('should lower-case the extension of the new name', async () => {
+      const app = App.createConfigured__({ files: { 'note.txt': '' } });
+      const file = ensureNonNullable(app.vault.getFileByPath('note.txt'));
+      await app.vault.rename(file, 'NOTE.MD');
+      expect(file.basename).toBe('NOTE');
+      expect(file.extension).toBe('md');
     });
 
     it('should handle renaming a file without an extension', async () => {
