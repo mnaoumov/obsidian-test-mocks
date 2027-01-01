@@ -599,7 +599,8 @@ homepage: "[[Fm]]"
     });
   });
 
-  // The expected graphs, caches and event orders below were measured on a real Obsidian 1.16.3.
+  // The graphs, the caches of notes and the event orders below follow a run of the same steps on a real Obsidian 1.16.3.
+  // For a file that is not a note the mock answers `null` where Obsidian answers `{}`.
   describe('vault create', () => {
     it('should resolve the links of other files that name the created file', async () => {
       const app = App.createConfigured__();
@@ -714,6 +715,70 @@ homepage: "[[Fm]]"
       expect(app.metadataCache.getFileCache(note)).toBe(cache);
     });
 
+    it('should log a lookup that throws and finish the pass', async () => {
+      const app = App.createConfigured__();
+      const target = app.vault.createSync__('target.md', '');
+      app.vault.createSync__('source.md', '[[target]]');
+      const log: unknown[] = [];
+      logResolveEvents(app, log);
+      const error = new Error('lookup failed');
+      vi.spyOn(app.metadataCache, 'getFirstLinkpathDest').mockImplementation(() => {
+        throw error;
+      });
+      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(noop);
+
+      await app.vault.rename(target, 'new.md');
+
+      expect(consoleErrorSpy).toHaveBeenCalledExactlyOnceWith(error);
+      expect(log).toEqual(['resolve source.md', 'resolved']);
+      expect(app.metadataCache.isCacheClean()).toBe(true);
+      consoleErrorSpy.mockRestore();
+    });
+
+    it('should not give back the metadata of content that was modified under another extension', async () => {
+      const app = App.createConfigured__();
+      const note = app.vault.createSync__('note.md', '# Old');
+      await app.vault.rename(note, 'note.txt');
+      await app.vault.modify(note, '# Newer');
+      expect(app.metadataCache.fileCache['note.txt']).toEqual({ hash: '', mtime: note.stat.mtime, size: note.stat.size });
+
+      await app.vault.rename(note, 'note.md');
+
+      expect(app.metadataCache.getFileCache(note)).toBeNull();
+    });
+
+    it('should keep the metadata a test gave to a file that is not a note', async () => {
+      const app = App.createConfigured__();
+      const target = app.vault.createSync__('target.md', '');
+      const canvas = app.vault.createSync__('a.canvas', '{}');
+      const cache = { links: [{ link: 'target', original: '[[target]]', position: ZERO_POSITION }] };
+      app.metadataCache.setCache__('a.canvas', cache);
+      await app.vault.modify(canvas, '{ }');
+
+      await app.vault.rename(canvas, 'b.canvas');
+      await app.vault.createFolder('F');
+      await app.vault.rename(target, 'F/target.md');
+
+      expect(app.metadataCache.getFileCache(canvas)).toBe(cache);
+      expect(app.metadataCache.resolvedLinks['b.canvas']).toEqual({ 'F/target.md': 1 });
+    });
+
+    it('should resolve the links under fake timers that replace queueMicrotask', async () => {
+      vi.useFakeTimers({ toFake: ['queueMicrotask'] });
+      try {
+        const app = App.createConfigured__();
+        const target = app.vault.createSync__('target.md', '');
+        app.vault.createSync__('source.md', '[[target]]');
+
+        await app.vault.rename(target, 'new.md');
+
+        expect(app.metadataCache.unresolvedLinks['source.md']).toEqual({ target: 1 });
+        expect(app.metadataCache.isCacheClean()).toBe(true);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it('should not index a file renamed to a note', async () => {
       const app = App.createConfigured__();
       const file = app.vault.createSync__('data.txt', '# Text');
@@ -824,6 +889,18 @@ homepage: "[[Fm]]"
       const log: unknown[] = [];
       logResolveEvents(app, log);
       app.metadataCache.inProgressTaskCount = 1;
+
+      await app.vault.delete(file);
+
+      expect(log).toEqual(['resolved']);
+    });
+
+    it('should not trigger finished while the initial load is simulated', async () => {
+      const app = App.createConfigured__();
+      const file = app.vault.createSync__('note.md', '');
+      const log: unknown[] = [];
+      logResolveEvents(app, log);
+      app.metadataCache.initialized = false;
 
       await app.vault.delete(file);
 

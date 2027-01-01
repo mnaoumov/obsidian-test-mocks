@@ -10,6 +10,8 @@ import type {
   Reference as ReferenceOriginal
 } from 'obsidian';
 
+import { noopAsync as noopAsync1 } from '@mnaoumov/typescript-lib/function';
+
 import type {
   FileCacheEntry,
   MaybeReturn
@@ -67,7 +69,8 @@ export class MetadataCache extends Events {
   /**
    * Whether the initial load of the cache has finished. Obsidian starts it as `false` and sets it to `true` right
    * before it triggers `finished` for the first time. The mock has no initial load, so it is `true` from construction
-   * and no `finished` is triggered. To simulate a still-loading Obsidian, set it to `false`; to end the load, set it
+   * and no `finished` is triggered for it; the only one the mock triggers follows a delete, and only while this is
+   * `true`. To simulate a still-loading Obsidian, set it to `false`; to end the load, set it
    * back to `true` and trigger `finished`.
    */
   public initialized = true;
@@ -117,7 +120,7 @@ export class MetadataCache extends Events {
       this.handleCreate(data[0]);
     });
     vault.on('modify', (...data: unknown[]) => {
-      this.parseFileMetadata(data[0]);
+      this.handleModify(data[0]);
     });
     vault.on('delete', (...data: unknown[]) => {
       this.handleDelete(data[0]);
@@ -486,8 +489,16 @@ export class MetadataCache extends Events {
     delete this.resolvedLinks[file.path];
     delete this.unresolvedLinks[file.path];
     /* eslint-enable @typescript-eslint/no-dynamic-delete -- Restores the rule after the deletions. */
-    this.isFinishedEventQueued ||= this.inProgressTaskCount === 0;
+    this.isFinishedEventQueued ||= this.initialized && this.inProgressTaskCount === 0;
     this.queueLinkResolution([file.name]);
+  }
+
+  private handleModify(file: unknown): void {
+    if (file instanceof TFileClass && Object.hasOwn(this.fileCache, file.path) && !this.cache__.has(file.path)) {
+      // A former note, renamed to another extension: its content hash no longer finds the metadata it had.
+      this.fileCache[file.path] = { hash: '', mtime: file.stat.mtime, size: file.stat.size };
+    }
+    this.parseFileMetadata(file);
   }
 
   private handleRename(file: unknown, oldPath: string): void {
@@ -498,10 +509,16 @@ export class MetadataCache extends Events {
     moveKey(this.resolvedLinks, oldPath, file.path);
     moveKey(this.unresolvedLinks, oldPath, file.path);
 
-    // Obsidian finds the metadata by content hash, so a note renamed to another extension and back has it again.
-    const cache = this.cache__.get(oldPath) ?? this.metadataCache[this.fileCache[file.path]?.hash ?? ''];
+    const cache = this.cache__.get(oldPath);
     this.cache__.delete(oldPath);
-    if (cache && file.extension === 'md') {
+    if (file.extension === 'md') {
+      // Obsidian finds the metadata by content hash, so a note renamed to another extension and back has it again.
+      const noteCache = cache ?? this.metadataCache[this.fileCache[file.path]?.hash ?? ''];
+      if (noteCache) {
+        this.cache__.set(file.path, noteCache);
+      }
+    } else if (cache && !oldPath.endsWith(MD_EXTENSION_SUFFIX)) {
+      // Only `setCache__` or a direct write gives such a file metadata, so it stays with the file.
       this.cache__.set(file.path, cache);
     }
     this.queueLinkResolution([getFileName(oldPath), file.name]);
@@ -523,7 +540,8 @@ export class MetadataCache extends Events {
 
   /**
    * Schedules the links that name a renamed or deleted file to be resolved again, in a microtask, so that every handler of
-   * the vault event still sees the graph as it was. All events of one folder operation share one pass.
+   * the vault event still sees the graph as it was, up to its first `await`. All events of one folder operation share one
+   * pass.
    *
    * @param names - The file names the links may point to.
    */
@@ -535,9 +553,10 @@ export class MetadataCache extends Events {
       return;
     }
     this.isLinkResolutionQueued = true;
-    queueMicrotask(() => {
+    // A promise rather than `queueMicrotask`, which Jest's fake timers replace.
+    noopAsync1().then(() => {
       this.resolveQueuedLinks();
-    });
+    }).catch(console.error);
   }
 
   private resolveLinks(file: TFile): void {
@@ -551,7 +570,12 @@ export class MetadataCache extends Events {
     // A file that a `resolve` handler queues is visited in this same loop.
     for (const file of this.filesToResolve) {
       this.filesToResolve.delete(file);
-      this.resolveLinks(file);
+      try {
+        this.resolveLinks(file);
+      } catch (error) {
+        // As in Obsidian, a failure is logged and the pass goes on.
+        console.error(error);
+      }
       this.trigger('resolve', file);
     }
     const shouldTriggerFinished = this.isFinishedEventQueued;

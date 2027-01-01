@@ -20,13 +20,17 @@
     handler find the backlinks of a file that has just moved. Obsidian resolves them from a queue; the mock does it in one
     microtask, so `await vault.rename(...)` returns an updated graph, while the synchronous `reconcile__()` needs a tick.
     Do not make this pass synchronous: a handler that reads backlinks would work in the app and fail here.
+  - **The one difference that stays:** Obsidian wakes its queue from a `setTimeout`, so there a handler still reads the old
+    graph after a short `await`, and the graph is stale right after `await vault.rename(...)`. A timer here would make every
+    test wait for it. The pass hangs off a promise, not `queueMicrotask`, because Jest's fake timers replace the latter.
   - **The events after it** are `resolve` for each file resolved again, then `resolved` (always, even with nothing to
     resolve), then `finished` after a delete. `isCacheClean()` is `false` until the pass ends.
   - Names alone decide which files are resolved again, without case or folder, for the old and the new name. So a rename onto
     a name that was unresolved resolves it.
   - **A `create` resolves the links that name the new file too**, as Obsidian's `onCreate` does, but synchronously and with
     no events, like the rest of the indexing.
-  - A note renamed to another extension answers `null` until it is renamed back; its content hash still finds the metadata.
+  - A note renamed to another extension answers `null` until it is renamed back; its content hash still finds the metadata,
+    unless the file was modified in between. Metadata a test gave to a file that is not a note stays with it.
     A file renamed INTO a note is not indexed before its next `modify`, in Obsidian either.
 - **`MetadataCache.onCleanCache` calls back at once, and a test can hold it** (2026-12-06, `onCleanCache` /
   `checkCleanCache` / `isCacheClean` in Obsidian 1.15.x's `app.js`). It is what `@mnaoumov/obsidian-lib`'s
@@ -36,7 +40,7 @@
   which runs them first in first out, logging one that throws, as Obsidian does.
   - **`MetadataCache.initialized` is `true` from construction** (2026-12-24, `_preload` in Obsidian 1.16.2's `app.js`,
     which sets it right before the first `finished`). `ensureMetadataCacheReady` reads it first and awaits `finished`
-    while it is `false`. The mock has no preload and triggers no `finished` of its own, so a test that sets it to
+    while it is `false`. The mock has no preload, and the one `finished` it triggers follows a delete while `initialized` is `true`, so a test that sets it to
     `false` must set it back and trigger `finished` itself.
 
 - **`MetadataCache.getFirstLinkpathDest` ignores case, as Obsidian's link index does** (2026-10-09, `getLinkpathDest`
