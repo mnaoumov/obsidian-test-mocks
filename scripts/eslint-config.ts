@@ -314,15 +314,21 @@ function getEslintConfigs(): Linter.Config[] {
       }
     },
     {
-      // `src/internal/` is in scope for both rules: L3 forbids the import across `src/`, and the L9
-      // `return strictProxy(this)` constructor pattern reaches here too, because an obsidian-typings
-      // interface with no `obsidian.d.ts` class is implemented in `src/internal/` (L1, L7).
+      // `src/internal/` is in scope too: the L9 `return strictProxy(this)` constructor pattern reaches here,
+      // because an obsidian-typings interface with no `obsidian.d.ts` class is implemented in `src/internal/` (L1, L7).
       files: [
         'src/internal/**/*.ts',
         'src/obsidian/**/*.ts'
       ],
       rules: {
-        'no-constructor-return': 'off',
+        'no-constructor-return': 'off'
+      }
+    },
+    {
+      // L3 forbids `obsidian-typings` across `src/`. The two toolkit packages are devDependencies, so an import of
+      // one breaks the published package. The fix of `prefer-noop-async` adds such an import by itself.
+      files: sourceFiles,
+      rules: {
         'no-restricted-imports': ['error', {
           paths: [{
             message: 'Do not import obsidian-typings in src/. Inline needed type shapes in src/internal/types.ts instead.',
@@ -331,6 +337,9 @@ function getEslintConfigs(): Linter.Config[] {
           patterns: [{
             group: ['obsidian-typings/*'],
             message: 'Do not import obsidian-typings in src/. Inline needed type shapes in src/internal/types.ts instead.'
+          }, {
+            group: ['@mnaoumov/typescript-dev-toolkit', '@mnaoumov/typescript-dev-toolkit/*', '@mnaoumov/typescript-lib', '@mnaoumov/typescript-lib/*'],
+            message: 'Do not import it in src/: the published package does not depend on it. Use the helpers in src/internal/ instead.'
           }]
         }]
       }

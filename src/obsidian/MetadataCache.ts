@@ -10,8 +10,6 @@ import type {
   Reference as ReferenceOriginal
 } from 'obsidian';
 
-import { noopAsync as noopAsync1 } from '@mnaoumov/typescript-lib/function';
-
 import type {
   FileCacheEntry,
   MaybeReturn
@@ -554,7 +552,7 @@ export class MetadataCache extends Events {
     }
     this.isLinkResolutionQueued = true;
     // A promise rather than `queueMicrotask`, which Jest's fake timers replace.
-    noopAsync1().then(() => {
+    noopAsync().then(() => {
       this.resolveQueuedLinks();
     }).catch(console.error);
   }
