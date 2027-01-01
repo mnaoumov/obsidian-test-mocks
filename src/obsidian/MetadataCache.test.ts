@@ -7,6 +7,8 @@ import {
   vi
 } from 'vitest';
 
+import type { TFile } from './TFile.ts';
+
 import {
   noop,
   noopAsync
@@ -27,6 +29,23 @@ const ZERO_POSITION = { end: { col: 0, line: 0, offset: 0 }, start: { col: 0, li
 async function flushMicrotasks(): Promise<void> {
   for (let index = 0; index < MICROTASK_FLUSH_COUNT; index++) {
     await noopAsync();
+  }
+}
+
+/**
+ * Logs the events that follow a rename or a delete, in order.
+ *
+ * @param app - The app whose metadata cache to listen to.
+ * @param log - The list each event is added to.
+ */
+function logResolveEvents(app: App, log: unknown[]): void {
+  app.metadataCache.on('resolve', (file) => {
+    log.push(`resolve ${(file as TFile).path}`);
+  });
+  for (const name of ['resolved', 'finished']) {
+    app.metadataCache.on(name, () => {
+      log.push(name);
+    });
   }
 }
 
@@ -577,6 +596,254 @@ homepage: "[[Fm]]"
       app.vault.createSync__('source.md', '---\nrel: "[[target]]"\n---\nBody');
 
       expect(app.metadataCache.resolvedLinks['source.md']).toEqual({ 'target.md': 1 });
+    });
+  });
+
+  // The expected graphs, caches and event orders below were measured on a real Obsidian 1.16.3.
+  describe('vault create', () => {
+    it('should resolve the links of other files that name the created file', async () => {
+      const app = App.createConfigured__();
+      app.vault.createSync__('source.md', '[[Target]] [[data.txt]] [[other]]');
+      expect(app.metadataCache.unresolvedLinks['source.md']).toEqual({ 'data.txt': 1, 'other': 1, 'Target': 1 });
+
+      await app.vault.createFolder('F');
+      app.vault.createSync__('F/target.md', '');
+      app.vault.createSync__('data.txt', '');
+
+      expect(app.metadataCache.resolvedLinks['source.md']).toEqual({ 'data.txt': 1, 'F/target.md': 1 });
+      expect(app.metadataCache.unresolvedLinks['source.md']).toEqual({ other: 1 });
+    });
+  });
+
+  describe('vault rename', () => {
+    it('should move the cache and the outgoing links before the handlers run', async () => {
+      const app = App.createConfigured__();
+      app.vault.createSync__('target.md', '# Target');
+      const source = app.vault.createSync__('source.md', '# Source\n[[target]] [[missing]]');
+      const cache = app.metadataCache.getFileCache(source);
+      const fileCacheEntry = app.metadataCache.fileCache['source.md'];
+      const changed = vi.fn();
+      app.metadataCache.on('changed', changed);
+      const seen: unknown[] = [];
+      app.vault.on('rename', () => {
+        seen.push(
+          app.metadataCache.getFileCache(source),
+          app.metadataCache.getCache('source.md'),
+          Object.keys(app.metadataCache.fileCache),
+          app.metadataCache.fileCache['source2.md'],
+          { ...app.metadataCache.resolvedLinks },
+          { ...app.metadataCache.unresolvedLinks }
+        );
+      });
+
+      await app.vault.rename(source, 'source2.md');
+
+      expect(seen).toEqual([
+        cache,
+        null,
+        ['target.md', 'source2.md'],
+        fileCacheEntry,
+        { 'source2.md': { 'target.md': 1 }, 'target.md': {} },
+        { 'source2.md': { missing: 1 }, 'target.md': {} }
+      ]);
+      expect(changed).not.toHaveBeenCalled();
+    });
+
+    it('should resolve links to the renamed file again only after the handlers ran', async () => {
+      const app = App.createConfigured__();
+      const target = app.vault.createSync__('target.md', '');
+      app.vault.createSync__('source.md', '[[target]] [[target]] [[new]]');
+      app.vault.createSync__('unrelated.md', '[[nowhere]]');
+      const log: unknown[] = [];
+      app.vault.on('rename', () => {
+        log.push('rename', app.metadataCache.resolvedLinks['source.md'], app.metadataCache.isCacheClean());
+      });
+      logResolveEvents(app, log);
+
+      await app.vault.rename(target, 'new.md');
+
+      expect(log).toEqual(['rename', { 'target.md': 2 }, false, 'resolve source.md', 'resolved']);
+      expect(app.metadataCache.resolvedLinks['source.md']).toEqual({ 'new.md': 1 });
+      expect(app.metadataCache.unresolvedLinks['source.md']).toEqual({ target: 2 });
+      expect(app.metadataCache.isCacheClean()).toBe(true);
+    });
+
+    it('should follow a file moved under the same name', async () => {
+      const app = App.createConfigured__();
+      await app.vault.createFolder('F');
+      const target = app.vault.createSync__('target.md', '');
+      app.vault.createSync__('source.md', '[[target]]');
+
+      await app.vault.rename(target, 'F/target.md');
+
+      expect(app.metadataCache.resolvedLinks['source.md']).toEqual({ 'F/target.md': 1 });
+    });
+
+    it('should move every file of a renamed folder and resolve in one pass', async () => {
+      const app = App.createConfigured__();
+      const folder = await app.vault.createFolder('F');
+      const a = app.vault.createSync__('F/a.md', '# A\n[[b]]');
+      app.vault.createSync__('F/b.md', '');
+      app.vault.createSync__('source.md', '[[a]] [[F/a]] [[F/b]]');
+      const log: unknown[] = [];
+      logResolveEvents(app, log);
+
+      await app.vault.rename(folder, 'G');
+
+      expect(app.metadataCache.getFileCache(a)?.headings?.[0]?.heading).toBe('A');
+      expect(app.metadataCache.resolvedLinks).toEqual({ 'G/a.md': { 'G/b.md': 1 }, 'G/b.md': {}, 'source.md': { 'G/a.md': 1 } });
+      expect(app.metadataCache.unresolvedLinks['source.md']).toEqual({ 'F/a': 1, 'F/b': 1 });
+      expect(log).toEqual(['resolve source.md', 'resolve G/a.md', 'resolved']);
+    });
+
+    it('should hide the cache of a note renamed to another extension, and give it back', async () => {
+      const app = App.createConfigured__();
+      const target = app.vault.createSync__('target.md', '');
+      const note = app.vault.createSync__('note.md', '# Note\n[[target]]');
+      const cache = app.metadataCache.getFileCache(note);
+
+      await app.vault.rename(note, 'note.txt');
+      expect(app.metadataCache.getFileCache(note)).toBeNull();
+      expect(app.metadataCache.resolvedLinks['note.txt']).toEqual({ 'target.md': 1 });
+
+      await app.vault.rename(target, 'target2.md');
+      expect(app.metadataCache.resolvedLinks['note.txt']).toEqual({});
+      expect(app.metadataCache.unresolvedLinks['note.txt']).toEqual({});
+
+      await app.vault.rename(note, 'note.md');
+      expect(app.metadataCache.getFileCache(note)).toBe(cache);
+    });
+
+    it('should not index a file renamed to a note', async () => {
+      const app = App.createConfigured__();
+      const file = app.vault.createSync__('data.txt', '# Text');
+
+      await app.vault.rename(file, 'data.md');
+
+      expect(app.metadataCache.getFileCache(file)).toBeNull();
+      expect(app.metadataCache.fileCache).toEqual({});
+    });
+
+    it('should visit a file that a resolve handler queued in the same pass', async () => {
+      const app = App.createConfigured__();
+      const first = app.vault.createSync__('first.md', '');
+      const second = app.vault.createSync__('second.md', '');
+      app.vault.createSync__('source1.md', '[[first]]');
+      app.vault.createSync__('source2.md', '[[second]]');
+      const log: unknown[] = [];
+      logResolveEvents(app, log);
+      const ref = app.metadataCache.on('resolve', () => {
+        app.metadataCache.offref(ref);
+        app.vault.trigger('delete', second);
+      });
+
+      await app.vault.rename(first, 'renamed.md');
+
+      expect(log).toEqual(['resolve source1.md', 'resolve source2.md', 'resolved', 'finished']);
+    });
+  });
+
+  describe('vault delete', () => {
+    it('should trigger deleted with the cache, then drop the file', async () => {
+      const app = App.createConfigured__();
+      app.vault.createSync__('target.md', '');
+      const source = app.vault.createSync__('source.md', '# Source\n[[target]]');
+      const cache = app.metadataCache.getFileCache(source);
+      const log: unknown[] = [];
+      const deleted = vi.fn();
+      app.metadataCache.on('deleted', deleted);
+      app.metadataCache.on('deleted', () => {
+        log.push('deleted', app.metadataCache.getFileCache(source), app.metadataCache.resolvedLinks['source.md']);
+      });
+      app.vault.on('delete', () => {
+        log.push('delete', app.metadataCache.getFileCache(source));
+      });
+      logResolveEvents(app, log);
+
+      await app.vault.delete(source);
+
+      expect(deleted).toHaveBeenCalledExactlyOnceWith(source, cache);
+      expect(log).toEqual(['deleted', cache, { 'target.md': 1 }, 'delete', null, 'resolved', 'finished']);
+      expect(Object.keys(app.metadataCache.fileCache)).toEqual(['target.md']);
+      expect(app.metadataCache.resolvedLinks).toEqual({ 'target.md': {} });
+      expect(app.metadataCache.unresolvedLinks).toEqual({ 'target.md': {} });
+    });
+
+    it('should turn links to the deleted file unresolved after the handlers ran, and back once it is created again', async () => {
+      const app = App.createConfigured__();
+      const target = app.vault.createSync__('target.md', '');
+      app.vault.createSync__('source.md', '[[target]]');
+      const seen: unknown[] = [];
+      app.vault.on('delete', () => {
+        seen.push(app.metadataCache.resolvedLinks['source.md']);
+      });
+
+      await app.vault.delete(target);
+
+      expect(seen).toEqual([{ 'target.md': 1 }]);
+      expect(app.metadataCache.resolvedLinks['source.md']).toEqual({});
+      expect(app.metadataCache.unresolvedLinks['source.md']).toEqual({ target: 1 });
+
+      await app.vault.create('target.md', '');
+      expect(app.metadataCache.resolvedLinks['source.md']).toEqual({ 'target.md': 1 });
+      expect(app.metadataCache.unresolvedLinks['source.md']).toEqual({});
+    });
+
+    it('should drop every file of a deleted folder, a file queued before its own delete included', async () => {
+      const app = App.createConfigured__();
+      const folder = await app.vault.createFolder('F');
+      app.vault.createSync__('F/target.md', '');
+      app.vault.createSync__('F/source.md', '[[target]]');
+      app.vault.createSync__('source.md', '[[target]]');
+      const deletedPaths: string[] = [];
+      app.metadataCache.on('deleted', (file) => {
+        deletedPaths.push((file as TFile).path);
+      });
+
+      await app.vault.delete(folder, true);
+
+      expect(deletedPaths).toEqual(['F/target.md', 'F/source.md']);
+      expect(app.metadataCache.resolvedLinks).toEqual({ 'source.md': {} });
+      expect(app.metadataCache.unresolvedLinks).toEqual({ 'source.md': { target: 1 } });
+    });
+
+    it('should trigger deleted with no cache for a file that is not a note', async () => {
+      const app = App.createConfigured__();
+      const file = app.vault.createSync__('data.txt', '');
+      const deleted = vi.fn();
+      app.metadataCache.on('deleted', deleted);
+
+      await app.vault.delete(file);
+
+      expect(deleted).toHaveBeenCalledExactlyOnceWith(file, null);
+    });
+
+    it('should not trigger finished while a task is in progress', async () => {
+      const app = App.createConfigured__();
+      const file = app.vault.createSync__('note.md', '');
+      const log: unknown[] = [];
+      logResolveEvents(app, log);
+      app.metadataCache.inProgressTaskCount = 1;
+
+      await app.vault.delete(file);
+
+      expect(log).toEqual(['resolved']);
+    });
+
+    it('should hold a clean-cache callback until the links are resolved again', async () => {
+      const app = App.createConfigured__();
+      const target = app.vault.createSync__('target.md', '');
+      app.vault.createSync__('source.md', '[[target]]');
+      const seen: unknown[] = [];
+      app.vault.on('delete', () => {
+        app.metadataCache.onCleanCache(() => {
+          seen.push(app.metadataCache.resolvedLinks['source.md']);
+        });
+      });
+
+      await app.vault.delete(target);
+
+      expect(seen).toEqual([{}]);
     });
   });
 
