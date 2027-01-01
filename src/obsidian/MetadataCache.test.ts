@@ -532,6 +532,15 @@ describe('MetadataCache', () => {
   });
 
   describe('getCache', () => {
+    it('should keep the metadata written for a file that is not a note before it was created', () => {
+      const app = App.createConfigured__();
+      const cache = { links: [] };
+      app.metadataCache.cache__.set('data.txt', cache);
+      app.vault.createSync__('data.txt', '');
+      expect(app.metadataCache.getCache('data.txt')).toBe(cache);
+      expect(app.metadataCache.fileCache['data.txt']?.hash).toBe('');
+    });
+
     it('should return null for unknown path', () => {
       const app = App.createConfigured__();
       expect(app.metadataCache.getCache('unknown.md')).toBeNull();
@@ -633,9 +642,10 @@ homepage: "[[Fm]]"
       expect(collectLinks(app)).toEqual(['Only']);
     });
 
-    it('should yield nothing for an unindexed file', () => {
+    it.each(['data.txt', 'note.md'])('should yield nothing for the unindexed file "%s"', (path) => {
       const app = App.createConfigured__();
-      const file = app.vault.createSync__('data.txt', 'hello');
+      const file = app.vault.createSync__(path, '[[target]]');
+      app.metadataCache.cache__.delete(path);
       const links: string[] = [];
       app.metadataCache.iterateRefsForFile(file, (reference) => {
         links.push(reference.link);
@@ -1034,6 +1044,14 @@ homepage: "[[Fm]]"
       } finally {
         vi.useRealTimers();
       }
+    });
+
+    it('should answer null for a file renamed to a note when it has no cache entry', async () => {
+      const app = App.createConfigured__({ files: { 'data.txt': '# Heading' } });
+      app.metadataCache.fileCache = {};
+      const file = ensureNonNullable(app.vault.getFileByPath('data.txt'));
+      await app.vault.rename(file, 'data.md');
+      expect(app.metadataCache.getFileCache(file)).toBeNull();
     });
 
     it('should not index a file renamed to a note', async () => {
