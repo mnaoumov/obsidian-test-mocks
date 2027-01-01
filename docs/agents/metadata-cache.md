@@ -9,16 +9,38 @@
   as `(file, content, cache)`, the shape real Obsidian emits. It therefore needs a file to already
   exist at `path` and throws a `TypeError` if none does; to seed a cache with no event at all, write
   into `cache__` directly.
+- **A rename moves a file's entries at once, and the links of OTHER files follow after the handlers** (2026-12-31, `onRename`,
+  `onDelete` and `updateRelatedLinks` in Obsidian 1.16.3's `app.js`, and measured on it over CDP). The cache listens before
+  any plugin does, so inside a vault `rename` or `delete` handler:
+  - **The file itself is done.** After a rename `getFileCache(file)` answers the same metadata, `getCache(oldPath)` is
+    `null`, and `fileCache`, `resolvedLinks` and `unresolvedLinks` hold the new path as the source. No `changed` fires. After a
+    delete they hold nothing; `deleted` fired just before, as `(file, cache)`, while the cache and the links were still
+    readable.
+  - **The links that name it are not.** Every other note still lists the OLD path as its target, which is what lets a
+    handler find the backlinks of a file that has just moved. Obsidian resolves them from a queue; the mock does it in one
+    microtask, so `await vault.rename(...)` returns an updated graph, while the synchronous `reconcile__()` needs a tick.
+    Do not make this pass synchronous: a handler that reads backlinks would work in the app and fail here.
+  - **The one difference that stays:** Obsidian wakes its queue from a `setTimeout`, so there a handler still reads the old
+    graph after a short `await`, and the graph is stale right after `await vault.rename(...)`. A timer here would make every
+    test wait for it. The pass hangs off a promise, not `queueMicrotask`, because Jest's fake timers replace the latter.
+  - **The events after it** are `resolve` for each file resolved again, then `resolved` (always, even with nothing to
+    resolve), then `finished` after a delete. `isCacheClean()` is `false` until the pass ends.
+  - Names alone decide which files are resolved again, without case or folder, for the old and the new name. So a rename onto
+    a name that was unresolved resolves it.
+  - **A `create` resolves the links that name the new file too**, as Obsidian's `onCreate` does, but synchronously and with
+    no events, like the rest of the indexing.
+  - A note renamed to another extension answers `null` until it is renamed back; its content hash still finds the metadata,
+    unless the file was modified in between. Metadata a test gave to a file that is not a note stays with it.
+    A file renamed INTO a note is not indexed before its next `modify`, in Obsidian either.
 - **`MetadataCache.onCleanCache` calls back at once, and a test can hold it** (2026-12-06, `onCleanCache` /
   `checkCleanCache` / `isCacheClean` in Obsidian 1.15.x's `app.js`). It is what `@mnaoumov/obsidian-lib`'s
   `ensureMetadataCacheReady` awaits, so a consumer no longer needs a local stub. The mock indexes synchronously, so
-  `isCacheClean()` is just `inProgressTaskCount === 0` (Obsidian also waits on its link resolver queue, which the mock
-  does not have). To cover an unload before the cache is ready, raise `inProgressTaskCount`: callbacks queue in
+  `isCacheClean()` is `inProgressTaskCount === 0` with no links waiting to be resolved after a rename or a delete. To cover an unload before the cache is ready, raise `inProgressTaskCount`: callbacks queue in
   `onCleanCacheCallbacks` until it is `0` again and `finished` or `resolved` fires (or `checkCleanCache()` is called),
   which runs them first in first out, logging one that throws, as Obsidian does.
   - **`MetadataCache.initialized` is `true` from construction** (2026-12-24, `_preload` in Obsidian 1.16.2's `app.js`,
     which sets it right before the first `finished`). `ensureMetadataCacheReady` reads it first and awaits `finished`
-    while it is `false`. The mock has no preload and triggers no `finished` of its own, so a test that sets it to
+    while it is `false`. The mock has no preload, and the one `finished` it triggers follows a delete while `initialized` is `true`, so a test that sets it to
     `false` must set it back and trigger `finished` itself.
 
 - **`MetadataCache.getFirstLinkpathDest` ignores case, as Obsidian's link index does** (2026-10-09, `getLinkpathDest`
