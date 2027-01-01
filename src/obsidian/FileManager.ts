@@ -244,7 +244,7 @@ export class FileManager {
    *
    * The mock reads the note from the vault, parses its leading `---` block as YAML (an empty object when there is
    * none), lets `$function` mutate that object, and writes the note back with the re-serialized frontmatter
-   * followed by the original body.
+   * followed by the original body. As in Obsidian, a note that comes out unchanged is not written and fires no `modify`.
    *
    * @param file - The Markdown file to modify.
    * @param $function - A callback that mutates the frontmatter object synchronously.
@@ -269,7 +269,9 @@ export class FileManager {
 
     const yamlOutput = stringifyYaml(frontmatter);
     const newContent = `---\n${yamlOutput}---${body ? `\n${body}` : '\n'}`;
-    await this.app.vault.modify(file, newContent, options);
+    if (newContent !== content) {
+      await this.app.vault.modify(file, newContent, options);
+    }
   }
 
   /**

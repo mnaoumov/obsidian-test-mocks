@@ -205,6 +205,16 @@ describe('MetadataCache', () => {
       expect(app.metadataCache.metadataCache[hash]).toBe(manualCache);
     });
 
+    it('should trigger the events that follow an index', async () => {
+      const app = App.createConfigured__({ files: { 'note.md': '' } });
+      const log: unknown[] = [];
+      await logResolveEvents(app, log);
+      app.metadataCache.setCache__('note.md', {});
+      expect(log).toEqual([]);
+      await flushMicrotasks();
+      expect(log).toEqual(['resolve note.md', 'resolved', 'finished']);
+    });
+
     it('should throw when no file exists at the path', () => {
       const app = App.createConfigured__();
 

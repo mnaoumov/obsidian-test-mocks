@@ -429,7 +429,8 @@ export class MetadataCache extends Events {
    * This runs the SAME bookkeeping the automatic index does — it writes `cache__`, refreshes
    * `fileCache` / `metadataCache` and the `resolvedLinks` / `unresolvedLinks` graph, and fires
    * `changed` as `(file, content, cache)`, the shape real Obsidian emits — so a consumer's handler
-   * and a later `getCacheSafe` both see the override rather than a stale parse.
+   * and a later `getCacheSafe` both see the override rather than a stale parse. `resolve`, `resolved` and `finished`
+   * follow in one microtask, as after a modify.
    *
    * The file's own content is read from the vault and passed as the event's `data`; only the metadata
    * is overridden, never the bytes.

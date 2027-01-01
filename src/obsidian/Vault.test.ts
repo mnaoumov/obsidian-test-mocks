@@ -728,6 +728,17 @@ describe('Vault', () => {
   });
 
   describe('process()', () => {
+    it('should neither write nor trigger modify when the text comes back unchanged', async () => {
+      const app = App.createConfigured__({ files: { 'note.md': 'text' } });
+      const file = ensureNonNullable(app.vault.getFileByPath('note.md'));
+      const handler = vi.fn();
+      app.vault.on('modify', handler);
+      const write = vi.spyOn(app.vault.adapter, 'write');
+      expect(await app.vault.process(file, (data) => data)).toBe('text');
+      expect(write).not.toHaveBeenCalled();
+      expect(handler).not.toHaveBeenCalled();
+    });
+
     it('should read, transform, and write content', async () => {
       const app = App.createConfigured__({ files: { 'note.md': 'hello' } });
       const file = ensureNonNullable(app.vault.getFileByPath('note.md'));
@@ -742,7 +753,7 @@ describe('Vault', () => {
       const file = ensureNonNullable(app.vault.getFileByPath('note.md'));
       const handler = vi.fn();
       app.vault.on('modify', handler);
-      await app.vault.process(file, (d) => d);
+      await app.vault.process(file, (data) => `${data} more`);
       expect(handler).toHaveBeenCalledWith(file);
     });
   });

@@ -609,16 +609,20 @@ export class Vault extends Events {
 
   /**
    * Reads a plaintext file, transforms its text with a synchronous function, writes the result back, then refreshes
-   * its `stat` and fires `modify`. Obsidian does this atomically; the mock simply runs the steps in order.
+   * its `stat` and fires `modify`. As in Obsidian, text that comes back unchanged is not written and fires nothing.
+   * Obsidian does this atomically; the mock simply runs the steps in order.
    *
    * @param file - The file to process.
    * @param $function - Returns the new text for the current text.
    * @param options - Write options such as timestamps to set.
-   * @returns The text that was written.
+   * @returns The new text.
    */
   public async process(file: TFile, $function: (data: string) => string, options?: DataWriteOptionsOriginal): Promise<string> {
     const content = await this.adapter.read(file.path);
     const result = $function(content);
+    if (result === content) {
+      return result;
+    }
     await this.adapter.write(file.path, result, options);
     this.refreshStat__(file);
     this.trigger('modify', file);

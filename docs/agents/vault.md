@@ -104,6 +104,12 @@ real-bridge pattern) are now closed. A few affordances worth knowing:
   Every path above was confirmed against a real Obsidian 1.13.4 over CDP; `Vault.test.ts` asserts that
   table verbatim.
 
+- **`Vault.process` and `FileManager.processFrontMatter` write nothing when the text comes out unchanged** (2026-12-31,
+  `process` of the adapter in Obsidian 1.16.3's `app.js`), so no `modify` fires. `Vault.modify` always writes.
+- **A file's extension is in lower case, and a dot that starts or ends its name makes none** (2026-12-31, `ge` and `Dt` in
+  Obsidian 1.16.3's `app.js`, the case measured on it). So `NOTE.MD` is a note: its `extension` is `md`, `getMarkdownFiles`
+  lists it and `MetadataCache` indexes it, while `name` and `path` keep the case. `.gitignore` has an empty extension. Both
+  parts come from `splitFileName` in `src/internal/file-name.ts`; use it, and not `path.endsWith('.md')`, to tell a note.
 - **`normalizePath` is a port of Obsidian's own, and the root is `/`** (2026-10-16, `Fl` in Obsidian 1.14.x's
   `app.js`). It collapses every run of `\` and `/` to one `/`, strips the leading and trailing ones, answers `/` for a
   path left empty (so `normalizePath('')` and `normalizePath('/')` are both `/`), turns a no-break space (U+00A0) or a

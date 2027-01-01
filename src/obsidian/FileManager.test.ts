@@ -231,6 +231,17 @@ describe('FileManager', () => {
   });
 
   describe('processFrontMatter', () => {
+    it('should not write a note that comes out unchanged', async () => {
+      const app = App.createConfigured__({ files: { 'note.md': '---\nkey: value\n---\nbody' } });
+      const file = ensureNonNullable(app.vault.getFileByPath('note.md'));
+      const handler = vi.fn();
+      app.vault.on('modify', handler);
+      await app.fileManager.processFrontMatter(file, (frontmatter) => {
+        frontmatter['key'] = 'value';
+      });
+      expect(handler).not.toHaveBeenCalled();
+    });
+
     it('should parse existing frontmatter and pass it to the callback', async () => {
       const app = createApp({ 'note.md': '---\ntitle: Hello\n---\nBody' });
       const file = ensureNonNullable(app.vault.getFileByPath('note.md'));

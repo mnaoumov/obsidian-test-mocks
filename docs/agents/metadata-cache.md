@@ -13,6 +13,10 @@
   Obsidian 1.16's `app.js`, and measured on 1.16.3 over CDP). `changed` fires synchronously with the indexing. Then the pass
   that a rename or a delete uses too triggers `resolve` for each file that links to the created file, `resolve` for the note
   itself, one `resolved`, and `finished`.
+  - **`setCache__` triggers the same events**, since it goes through `applyCache` too.
+  - **A handler of these events that writes a note starts the next pass**, in the app too. What ends it there is that
+    `Vault.process` and `FileManager.processFrontMatter` write nothing when the text comes out unchanged (`process` of the
+    adapter in `app.js`). The mock does the same. Without it such a handler never yields to a timer, so not even the test timeout fires.
   - **A file that is not a note** is never indexed, so creating one triggers `resolve` and `resolved` only when another file
     links to it, and modifying one triggers nothing.
   - **`isCacheClean()` stays `true` right after a create or a modify**, where Obsidian answers `false`. The index and the links are
