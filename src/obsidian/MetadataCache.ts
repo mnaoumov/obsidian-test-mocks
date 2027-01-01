@@ -33,7 +33,9 @@ import { TFile as TFileClass } from './TFile.ts';
  *
  * It indexes Markdown files synchronously whenever the vault fires `create` or `modify`: the content is parsed by
  * the mock's own Markdown parser, the link graph is rebuilt for that file and `changed` is triggered. A created file
- * also resolves the links of other files that name it. Neither event triggers `resolve` or `resolved`, which Obsidian does.
+ * also resolves the links of other files that name it. The events that say so follow in one microtask, as they follow
+ * later in Obsidian: `resolve` for each of those files, then `resolved`, and `finished` when a note was indexed. A file
+ * that is not a note is recorded with no metadata, and triggers `resolve` only for the files that link to it.
  *
  * A renamed file takes its metadata and its outgoing links to the new path, and a deleted file drops them after
  * `deleted` is triggered. Both happen before any handler a test registers on the vault. The links of OTHER files that name
@@ -42,8 +44,8 @@ import { TFile as TFileClass } from './TFile.ts';
  * or `await vault.delete(...)` returns. It triggers `resolve` for each file resolved again, then `resolved`, and after a
  * delete `finished`.
  *
- * Because indexing is synchronous, the cache is clean except during that microtask, so {@link MetadataCache.onCleanCache}
- * calls back at once. To hold it, the way a still-indexing Obsidian would, raise
+ * Because indexing is synchronous, the cache is clean except between a rename or a delete and the end of that microtask,
+ * so {@link MetadataCache.onCleanCache} calls back at once. To hold it, the way a still-indexing Obsidian would, raise
  * {@link MetadataCache.inProgressTaskCount}; lower it again and trigger `finished` (or call
  * {@link MetadataCache.checkCleanCache}) to release the queued callbacks.
  */
@@ -67,9 +69,9 @@ export class MetadataCache extends Events {
   /**
    * Whether the initial load of the cache has finished. Obsidian starts it as `false` and sets it to `true` right
    * before it triggers `finished` for the first time. The mock has no initial load, so it is `true` from construction
-   * and no `finished` is triggered for it; the only one the mock triggers follows a delete, and only while this is
-   * `true`. To simulate a still-loading Obsidian, set it to `false`; to end the load, set it
-   * back to `true` and trigger `finished`.
+   * and no `finished` is triggered for it. While it is `false`, a create or a modify triggers `changed` only, and nothing
+   * triggers `finished`. To simulate a still-loading Obsidian, set it to `false`; to end the load, set it back to `true`
+   * and trigger `finished`.
    */
   public initialized = true;
 
@@ -101,8 +103,10 @@ export class MetadataCache extends Events {
   public unresolvedLinks: Record<string, Record<string, number>> = {};
 
   private readonly filesToResolve = new Set<TFile>();
+  private readonly filesWithStaleLinks = new Set<TFile>();
   private isFinishedEventQueued = false;
-  private isLinkResolutionQueued = false;
+  private isLinkGraphStale = false;
+  private isResolvePassQueued = false;
 
   /**
    * Creates a metadata cache that follows a vault's files as they are created, modified, renamed or deleted. Use
@@ -247,29 +251,34 @@ export class MetadataCache extends Events {
    * Gets the cached metadata of a file by path.
    *
    * @param path - The file's vault path.
-   * @returns The file's metadata, or `null` when it has not been indexed.
+   * @returns The file's metadata, `{}` for a file that is not a note, or `null` when the vault has no such file or the
+   * note has not been indexed.
    */
   public getCache(path: string): CachedMetadataOriginal | null {
-    return this.cache__.get(path) ?? null;
+    const cache = this.cache__.get(path);
+    if (cache) {
+      return cache;
+    }
+    return !path.endsWith(MD_EXTENSION_SUFFIX) && Object.hasOwn(this.fileCache, path) ? {} : null;
   }
 
   /**
    * Gets the cached metadata of a file.
    *
    * @param file - The file to look up.
-   * @returns The file's metadata, or `null` when it has not been indexed.
+   * @returns The file's metadata, as {@link MetadataCache.getCache} answers it for the file's path.
    */
   public getFileCache(file: TFile): CachedMetadataOriginal | null {
-    return this.cache__.get(file.path) ?? null;
+    return this.getCache(file.path);
   }
 
   /**
    * Gets the best-matching file for a linkpath.
    *
-   * The mock tries, in order: a file at exactly `linkpath`, a file at `linkpath` plus `.md`, then the first vault
-   * file whose basename or name equals `linkpath`; then the same three again ignoring case, as Obsidian's own link
-   * index does, so `[[homepage]]` reaches `HomePage.md`. An exact match always wins over a case-folded one.
-   * It does not prefer files near the source path.
+   * As in Obsidian, the link names a whole file name: `linkpath` itself when its name holds a dot, and then `linkpath`
+   * plus `.md`. So `[[note]]` never reaches `note.png`. For each of the two the mock tries, in order, the file at that
+   * path and the first vault file of that name, then the same again ignoring case, as Obsidian's own link index does, so
+   * `[[homepage]]` reaches `HomePage.md`. It does not prefer files near the source path.
    *
    * @param linkpath - The path part of a link, without any `#` subpath.
    * @param _sourcePath - The path of the note the link is in; ignored by the mock.
@@ -277,46 +286,19 @@ export class MetadataCache extends Events {
    */
   // eslint-disable-next-line unicorn/name-replacements -- `getFirstLinkpathDest` is Obsidian's own spelling; the mock has to answer to the name callers actually use.
   public getFirstLinkpathDest(linkpath: string, _sourcePath: string): null | TFile {
-    const found = this.app.vault.getFileByPath(linkpath);
-    if (found) {
-      return found;
-    }
-    const withMd = this.app.vault.getFileByPath(`${linkpath}.md`);
-    if (withMd) {
-      return withMd;
-    }
-    const files = this.app.vault.getFiles();
-    for (const f of files) {
-      if (f.basename === linkpath || f.name === linkpath) {
-        return f;
-      }
-    }
-    // Obsidian resolves a link without regard to case, through a lower-cased name index and lower-cased paths.
-    // An exact match above still wins, so a vault holding both spellings answers the exact one.
-    const lowerLinkpath = linkpath.toLowerCase();
-    const lowerLinkpathWithMd = `${lowerLinkpath}${MD_EXTENSION_SUFFIX}`;
-    for (const f of files) {
-      const lowerPath = f.path.toLowerCase();
-      if (lowerPath === lowerLinkpath || lowerPath === lowerLinkpathWithMd) {
-        return f;
-      }
-    }
-    for (const f of files) {
-      if (f.basename.toLowerCase() === lowerLinkpath || f.name.toLowerCase() === lowerLinkpath) {
-        return f;
-      }
-    }
-    return null;
+    const found = getFileName(linkpath).includes('.') ? this.findFile(linkpath) : null;
+    return found ?? this.findFile(`${linkpath}${MD_EXTENSION_SUFFIX}`);
   }
 
   /**
    * Checks whether no indexing task is in progress and, as in Obsidian, no links wait to be resolved again after a
-   * rename or a delete.
+   * rename or a delete. Right after a create or a modify it is `true`, unlike in Obsidian: the mock has already indexed the
+   * file and resolved the links, and only the events are still to come.
    *
    * @returns Whether the cache is clean.
    */
   public isCacheClean(): boolean {
-    return this.inProgressTaskCount === 0 && !this.isLinkResolutionQueued;
+    return this.inProgressTaskCount === 0 && !this.isLinkGraphStale;
   }
 
   /**
@@ -417,7 +399,26 @@ export class MetadataCache extends Events {
     this.fileCache[file.path] = { hash, mtime: file.stat.mtime, size: file.stat.size };
     this.metadataCache[hash] = cache;
     this.updateLinks(file.path, cache);
+    this.queueFinishedEvent();
+    this.queueResolveEvents([file]);
     this.trigger('changed', file, content, cache);
+  }
+
+  /**
+   * Finds the file a whole path or file name stands for. Obsidian looks it up without regard to case; here an exact match
+   * still wins, so a vault holding both spellings answers the exact one.
+   *
+   * @param pathOrName - The path or the file name, with its extension.
+   * @returns The file, or `null` when none matches.
+   */
+  private findFile(pathOrName: string): null | TFile {
+    const files = this.app.vault.getFiles();
+    const lowerCasePathOrName = pathOrName.toLowerCase();
+    return this.app.vault.getFileByPath(pathOrName)
+      ?? files.find((file) => file.name === pathOrName)
+      ?? files.find((file) => file.path.toLowerCase() === lowerCasePathOrName)
+      ?? files.find((file) => file.name.toLowerCase() === lowerCasePathOrName)
+      ?? null;
   }
 
   /**
@@ -429,7 +430,7 @@ export class MetadataCache extends Events {
    */
   private getFilesLinkingTo(names: string[]): TFile[] {
     const fileNames = names.map((name) => name.toLowerCase());
-    // A link that matches no file is recorded as it is written, usually without `.md`.
+    // A link that matches no file is recorded without its `.md`.
     const linkNames = fileNames.flatMap((name) => name.endsWith(MD_EXTENSION_SUFFIX) ? [name, name.slice(0, -MD_EXTENSION_SUFFIX.length)] : name);
     const sourcePaths = new Set([
       ...getSourcesLinkingTo(this.resolvedLinks, fileNames),
@@ -468,11 +469,13 @@ export class MetadataCache extends Events {
 
   private handleCreate(file: unknown): void {
     if (file instanceof TFileClass) {
-      for (const linkingFile of this.getFilesLinkingTo([file.name])) {
+      const linkingFiles = this.getFilesLinkingTo([file.name]);
+      for (const linkingFile of linkingFiles) {
         this.resolveLinks(linkingFile);
       }
+      this.queueResolveEvents(linkingFiles);
     }
-    this.parseFileMetadata(file);
+    this.indexFile(file);
   }
 
   private handleDelete(file: unknown): void {
@@ -487,16 +490,12 @@ export class MetadataCache extends Events {
     delete this.resolvedLinks[file.path];
     delete this.unresolvedLinks[file.path];
     /* eslint-enable @typescript-eslint/no-dynamic-delete -- Restores the rule after the deletions. */
-    this.isFinishedEventQueued ||= this.initialized && this.inProgressTaskCount === 0;
+    this.queueFinishedEvent();
     this.queueLinkResolution([file.name]);
   }
 
   private handleModify(file: unknown): void {
-    if (file instanceof TFileClass && Object.hasOwn(this.fileCache, file.path) && !this.cache__.has(file.path)) {
-      // A former note, renamed to another extension: its content hash no longer finds the metadata it had.
-      this.fileCache[file.path] = { hash: '', mtime: file.stat.mtime, size: file.stat.size };
-    }
-    this.parseFileMetadata(file);
+    this.indexFile(file);
   }
 
   private handleRename(file: unknown, oldPath: string): void {
@@ -522,8 +521,14 @@ export class MetadataCache extends Events {
     this.queueLinkResolution([getFileName(oldPath), file.name]);
   }
 
-  private parseFileMetadata(file: unknown): void {
-    if (!(file instanceof TFileClass) || file.extension !== 'md') {
+  private indexFile(file: unknown): void {
+    if (!(file instanceof TFileClass)) {
+      return;
+    }
+    if (file.extension !== 'md') {
+      // Obsidian keeps no hash for such a file, so a former note loses the metadata it had. What a test gave it stays.
+      const hash = this.cache__.has(file.path) ? this.fileCache[file.path]?.hash ?? '' : '';
+      this.fileCache[file.path] = { hash, mtime: file.stat.mtime, size: file.stat.size };
       return;
     }
     let content: string;
@@ -536,6 +541,15 @@ export class MetadataCache extends Events {
     this.applyCache(file, content, parseMarkdownContent(content));
   }
 
+  // Obsidian triggers `finished` once nothing is being indexed.
+  private isIdle(): boolean {
+    return this.initialized && this.inProgressTaskCount === 0;
+  }
+
+  private queueFinishedEvent(): void {
+    this.isFinishedEventQueued ||= this.isIdle();
+  }
+
   /**
    * Schedules the links that name a renamed or deleted file to be resolved again, in a microtask, so that every handler of
    * the vault event still sees the graph as it was, up to its first `await`. All events of one folder operation share one
@@ -544,41 +558,69 @@ export class MetadataCache extends Events {
    * @param names - The file names the links may point to.
    */
   private queueLinkResolution(names: string[]): void {
+    this.isLinkGraphStale = true;
     for (const file of this.getFilesLinkingTo(names)) {
       this.filesToResolve.add(file);
+      this.filesWithStaleLinks.add(file);
     }
-    if (this.isLinkResolutionQueued) {
+    this.queueResolvePass();
+  }
+
+  /**
+   * Schedules the `resolve` events of files whose links are already up to date, and the `resolved` after them. There are
+   * none while the initial load is simulated, when Obsidian does not watch the vault yet.
+   *
+   * @param files - The files whose links were resolved.
+   */
+  private queueResolveEvents(files: TFile[]): void {
+    if (!this.initialized || files.length === 0) {
       return;
     }
-    this.isLinkResolutionQueued = true;
+    for (const file of files) {
+      this.filesToResolve.add(file);
+    }
+    this.queueResolvePass();
+  }
+
+  private queueResolvePass(): void {
+    if (this.isResolvePassQueued) {
+      return;
+    }
+    this.isResolvePassQueued = true;
     // A promise rather than `queueMicrotask`, which Jest's fake timers replace.
     noopAsync().then(() => {
-      this.resolveQueuedLinks();
+      this.runResolvePass();
     }).catch(console.error);
   }
 
   private resolveLinks(file: TFile): void {
-    // The file may have been deleted since it was queued.
-    if (Object.hasOwn(this.fileCache, file.path)) {
-      this.updateLinks(file.path, this.cache__.get(file.path) ?? {});
+    // There is no cache when the file was deleted since it was queued, or is a note that was never indexed.
+    const cache = this.getFileCache(file);
+    if (cache) {
+      this.updateLinks(file.path, cache);
     }
   }
 
-  private resolveQueuedLinks(): void {
+  private runResolvePass(): void {
     // A file that a `resolve` handler queues is visited in this same loop.
     for (const file of this.filesToResolve) {
       this.filesToResolve.delete(file);
-      try {
-        this.resolveLinks(file);
-      } catch (error) {
-        // As in Obsidian, a failure is logged and the pass goes on.
-        console.error(error);
+      // The links of a created or modified file are up to date, and a test may have edited its graph entry since.
+      if (this.filesWithStaleLinks.delete(file)) {
+        try {
+          this.resolveLinks(file);
+        } catch (error) {
+          // As in Obsidian, a failure is logged and the pass goes on.
+          console.error(error);
+        }
       }
       this.trigger('resolve', file);
     }
-    const shouldTriggerFinished = this.isFinishedEventQueued;
+    // A test may have started to simulate a load since the event was queued.
+    const shouldTriggerFinished = this.isFinishedEventQueued && this.isIdle();
     this.isFinishedEventQueued = false;
-    this.isLinkResolutionQueued = false;
+    this.isLinkGraphStale = false;
+    this.isResolvePassQueued = false;
     this.trigger('resolved');
     if (shouldTriggerFinished) {
       this.trigger('finished');
@@ -599,7 +641,8 @@ export class MetadataCache extends Events {
       if (destination) {
         resolved[destination.path] = (resolved[destination.path] ?? 0) + 1;
       } else {
-        unresolved[linkpath] = (unresolved[linkpath] ?? 0) + 1;
+        const target = stripMdExtension(linkpath);
+        unresolved[target] = (unresolved[target] ?? 0) + 1;
       }
     }
     this.resolvedLinks[sourcePath] = resolved;
@@ -655,6 +698,13 @@ function moveKey<T>(record: Record<string, T>, oldKey: string, newKey: string): 
   record[newKey] = record[oldKey] as T;
   // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- Obsidian's own shape: plain objects keyed by file path.
   delete record[oldKey];
+}
+
+// A linkpath without the `.md` of its file name, in any case.
+function stripMdExtension(linkpath: string): string {
+  const name = getFileName(linkpath);
+  const hasMdExtension = name.length > MD_EXTENSION_SUFFIX.length && name.toLowerCase().endsWith(MD_EXTENSION_SUFFIX);
+  return hasMdExtension ? linkpath.slice(0, -MD_EXTENSION_SUFFIX.length) : linkpath;
 }
 
 // A linkpath without its `#` subpath.

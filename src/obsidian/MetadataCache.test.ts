@@ -33,12 +33,13 @@ async function flushMicrotasks(): Promise<void> {
 }
 
 /**
- * Logs the events that follow a rename or a delete, in order.
+ * Logs the events that follow a change of the vault, in order, once those of the files created so far have passed.
  *
  * @param app - The app whose metadata cache to listen to.
  * @param log - The list each event is added to.
  */
-function logResolveEvents(app: App, log: unknown[]): void {
+async function logResolveEvents(app: App, log: unknown[]): Promise<void> {
+  await flushMicrotasks();
   app.metadataCache.on('resolve', (file) => {
     log.push(`resolve ${(file as TFile).path}`);
   });
@@ -66,14 +67,17 @@ describe('MetadataCache', () => {
       expect(cache?.tags?.[0]?.tag).toBe('#tag1');
     });
 
-    it('should not populate cache for non-markdown files', async () => {
+    it('should record a file that is not a note with no metadata', async () => {
       const app = App.createConfigured__();
       const file = await app.vault.create('data.json', '{"key": "value"}');
 
-      await flushMicrotasks();
+      expect(app.metadataCache.getFileCache(file)).toEqual({});
+      expect(app.metadataCache.fileCache['data.json']).toEqual({ hash: '', mtime: file.stat.mtime, size: file.stat.size });
+      expect(app.metadataCache.resolvedLinks).toEqual({});
 
-      const cache = app.metadataCache.getFileCache(file);
-      expect(cache).toBeNull();
+      await app.vault.modify(file, '{}');
+
+      expect(app.metadataCache.fileCache['data.json']).toEqual({ hash: '', mtime: file.stat.mtime, size: 2 });
     });
 
     it('should populate cache when the frontmatter is invalid YAML', () => {
@@ -376,6 +380,24 @@ describe('MetadataCache', () => {
       expect(app.metadataCache.getFirstLinkpathDest('folder/note.md', '')).toBe(file);
     });
 
+    it('should not match the basename of a file that is not a note', async () => {
+      const app = App.createConfigured__({ files: { 'LICENSE': '', 'note.png': '' } });
+      app.vault.createSync__('source.md', '[[note]]');
+      expect(app.metadataCache.getFirstLinkpathDest('note', '')).toBeNull();
+      expect(app.metadataCache.getFirstLinkpathDest('LICENSE', '')).toBeNull();
+      expect(app.metadataCache.getFirstLinkpathDest('note.png', '')?.path).toBe('note.png');
+
+      await app.vault.create('note.md', '');
+
+      expect(app.metadataCache.resolvedLinks['source.md']).toEqual({ 'note.md': 1 });
+    });
+
+    it('should try a name with a dot as it is, then with .md', () => {
+      const app = App.createConfigured__({ files: { 'a/v1.2': '', 'b/dot.1.md': '', 'v1.2.md': '' } });
+      expect(app.metadataCache.getFirstLinkpathDest('v1.2', '')?.path).toBe('a/v1.2');
+      expect(app.metadataCache.getFirstLinkpathDest('dot.1', '')?.path).toBe('b/dot.1.md');
+    });
+
     it('should prefer an exact match over a case-folded one', async () => {
       const app = App.createConfigured__();
       await app.vault.createFolder('a');
@@ -401,14 +423,15 @@ describe('MetadataCache', () => {
     it('should return null for unknown path', () => {
       const app = App.createConfigured__();
       expect(app.metadataCache.getCache('unknown.md')).toBeNull();
+      expect(app.metadataCache.getCache('unknown.txt')).toBeNull();
     });
   });
 
   describe('getFileCache', () => {
-    it('should return null for file with no cache', async () => {
+    it('should return null for a note that was not indexed', () => {
       const app = App.createConfigured__();
-      const file = await app.vault.create('data.txt', 'hello');
-      await flushMicrotasks();
+      const file = app.vault.createSync__('note.md', '');
+      app.metadataCache.cache__.delete('note.md');
       expect(app.metadataCache.getFileCache(file)).toBeNull();
     });
   });
@@ -525,7 +548,7 @@ homepage: "[[Fm]]"
     });
   });
 
-  describe('parseFileMetadata', () => {
+  describe('indexing', () => {
     it('should not parse non-TFile objects', async () => {
       const app = App.createConfigured__();
       // Trigger the vault create event with a non-TFile object
@@ -566,6 +589,13 @@ homepage: "[[Fm]]"
       expect(app.metadataCache.unresolvedLinks['source.md']).toEqual({ missing: 1 });
     });
 
+    it('should record an unresolved link without its .md', () => {
+      const app = App.createConfigured__();
+      app.vault.createSync__('source.md', '[[missing.md]] [[missing]] [[x/Gone.MD#h]] [[data.txt]] [[x/.md]]');
+
+      expect(app.metadataCache.unresolvedLinks['source.md']).toEqual({ 'data.txt': 1, 'missing': 2, 'x/.md': 1, 'x/Gone': 1 });
+    });
+
     it('should count duplicate links', () => {
       const app = App.createConfigured__();
       app.vault.createSync__('target.md', '# Target');
@@ -600,7 +630,6 @@ homepage: "[[Fm]]"
   });
 
   // The graphs, the caches of notes and the event orders below follow a run of the same steps on a real Obsidian 1.16.3.
-  // For a file that is not a note the mock answers `null` where Obsidian answers `{}`.
   describe('vault create', () => {
     it('should resolve the links of other files that name the created file', async () => {
       const app = App.createConfigured__();
@@ -613,6 +642,109 @@ homepage: "[[Fm]]"
 
       expect(app.metadataCache.resolvedLinks['source.md']).toEqual({ 'data.txt': 1, 'F/target.md': 1 });
       expect(app.metadataCache.unresolvedLinks['source.md']).toEqual({ other: 1 });
+    });
+
+    it('should trigger resolve for the files that link to the created note and for the note itself', async () => {
+      const app = App.createConfigured__({ files: { 'source.md': '[[target]]', 'unrelated.md': '' } });
+      const log: unknown[] = [];
+      await logResolveEvents(app, log);
+      app.metadataCache.on('changed', (file) => {
+        log.push(`changed ${(file as TFile).path}`);
+      });
+
+      await app.vault.create('target.md', '');
+
+      expect(log).toEqual(['changed target.md', 'resolve source.md', 'resolve target.md', 'resolved', 'finished']);
+    });
+
+    it('should trigger resolve only for the files that link to a created file that is not a note', async () => {
+      const app = App.createConfigured__({ files: { 'source.md': '[[data.txt]]' } });
+      const log: unknown[] = [];
+      await logResolveEvents(app, log);
+
+      await app.vault.create('other.txt', '');
+      expect(log).toEqual([]);
+
+      await app.vault.create('data.txt', '');
+      expect(log).toEqual(['resolve source.md', 'resolved']);
+    });
+
+    it('should stay clean while the events are still to come', async () => {
+      const app = App.createConfigured__();
+      const log: unknown[] = [];
+      await logResolveEvents(app, log);
+
+      app.vault.createSync__('note.md', '');
+      app.metadataCache.onCleanCache(() => {
+        log.push('clean');
+      });
+      await flushMicrotasks();
+
+      expect(log).toEqual(['clean', 'resolve note.md', 'resolved', 'finished']);
+    });
+
+    it('should keep a graph entry that a test edited before the events', async () => {
+      const app = App.createConfigured__();
+      app.vault.createSync__('note.md', '');
+      app.metadataCache.resolvedLinks['note.md'] = { 'edited.md': 1 };
+
+      await flushMicrotasks();
+
+      expect(app.metadataCache.resolvedLinks['note.md']).toEqual({ 'edited.md': 1 });
+    });
+
+    it('should trigger no events for the files an app starts with', async () => {
+      const app = App.createConfigured__({ files: { 'data.txt': '', 'note.md': '[[data.txt]]' } });
+      const handler = vi.fn();
+      for (const name of ['resolve', 'resolved', 'finished']) {
+        app.metadataCache.on(name, handler);
+      }
+
+      await flushMicrotasks();
+
+      expect(handler).not.toHaveBeenCalled();
+      expect(app.metadataCache.initialized).toBe(true);
+      expect(app.metadataCache.resolvedLinks).toEqual({ 'note.md': { 'data.txt': 1 } });
+    });
+
+    it('should trigger only changed while the initial load is simulated', async () => {
+      const app = App.createConfigured__();
+      const log: unknown[] = [];
+      await logResolveEvents(app, log);
+      const changed = vi.fn();
+      app.metadataCache.on('changed', changed);
+      app.metadataCache.initialized = false;
+
+      await app.vault.create('note.md', '');
+
+      expect(changed).toHaveBeenCalledOnce();
+      expect(log).toEqual([]);
+    });
+
+    it('should not trigger finished when a test starts to simulate a load before the events', async () => {
+      const app = App.createConfigured__();
+      const log: unknown[] = [];
+      await logResolveEvents(app, log);
+
+      app.vault.createSync__('note.md', '');
+      app.metadataCache.initialized = false;
+      await flushMicrotasks();
+
+      expect(log).toEqual(['resolve note.md', 'resolved']);
+    });
+  });
+
+  describe('vault modify', () => {
+    it('should trigger resolve, resolved and finished after a note is modified', async () => {
+      const app = App.createConfigured__({ files: { 'data.txt': '', 'note.md': '', 'source.md': '[[note]]' } });
+      const log: unknown[] = [];
+      await logResolveEvents(app, log);
+
+      await app.vault.modify(ensureNonNullable(app.vault.getFileByPath('data.txt')), 'text');
+      expect(log).toEqual([]);
+
+      await app.vault.modify(ensureNonNullable(app.vault.getFileByPath('note.md')), '# Note');
+      expect(log).toEqual(['resolve note.md', 'resolved', 'finished']);
     });
   });
 
@@ -659,7 +791,7 @@ homepage: "[[Fm]]"
       app.vault.on('rename', () => {
         log.push('rename', app.metadataCache.resolvedLinks['source.md'], app.metadataCache.isCacheClean());
       });
-      logResolveEvents(app, log);
+      await logResolveEvents(app, log);
 
       await app.vault.rename(target, 'new.md');
 
@@ -687,7 +819,7 @@ homepage: "[[Fm]]"
       app.vault.createSync__('F/b.md', '');
       app.vault.createSync__('source.md', '[[a]] [[F/a]] [[F/b]]');
       const log: unknown[] = [];
-      logResolveEvents(app, log);
+      await logResolveEvents(app, log);
 
       await app.vault.rename(folder, 'G');
 
@@ -704,7 +836,7 @@ homepage: "[[Fm]]"
       const cache = app.metadataCache.getFileCache(note);
 
       await app.vault.rename(note, 'note.txt');
-      expect(app.metadataCache.getFileCache(note)).toBeNull();
+      expect(app.metadataCache.getFileCache(note)).toEqual({});
       expect(app.metadataCache.resolvedLinks['note.txt']).toEqual({ 'target.md': 1 });
 
       await app.vault.rename(target, 'target2.md');
@@ -720,7 +852,7 @@ homepage: "[[Fm]]"
       const target = app.vault.createSync__('target.md', '');
       app.vault.createSync__('source.md', '[[target]]');
       const log: unknown[] = [];
-      logResolveEvents(app, log);
+      await logResolveEvents(app, log);
       const error = new Error('lookup failed');
       vi.spyOn(app.metadataCache, 'getFirstLinkpathDest').mockImplementation(() => {
         throw error;
@@ -786,7 +918,7 @@ homepage: "[[Fm]]"
       await app.vault.rename(file, 'data.md');
 
       expect(app.metadataCache.getFileCache(file)).toBeNull();
-      expect(app.metadataCache.fileCache).toEqual({});
+      expect(app.metadataCache.fileCache).toEqual({ 'data.md': { hash: '', mtime: file.stat.mtime, size: file.stat.size } });
     });
 
     it('should visit a file that a resolve handler queued in the same pass', async () => {
@@ -796,7 +928,7 @@ homepage: "[[Fm]]"
       app.vault.createSync__('source1.md', '[[first]]');
       app.vault.createSync__('source2.md', '[[second]]');
       const log: unknown[] = [];
-      logResolveEvents(app, log);
+      await logResolveEvents(app, log);
       const ref = app.metadataCache.on('resolve', () => {
         app.metadataCache.offref(ref);
         app.vault.trigger('delete', second);
@@ -823,7 +955,7 @@ homepage: "[[Fm]]"
       app.vault.on('delete', () => {
         log.push('delete', app.metadataCache.getFileCache(source));
       });
-      logResolveEvents(app, log);
+      await logResolveEvents(app, log);
 
       await app.vault.delete(source);
 
@@ -872,7 +1004,7 @@ homepage: "[[Fm]]"
       expect(app.metadataCache.unresolvedLinks).toEqual({ 'source.md': { target: 1 } });
     });
 
-    it('should trigger deleted with no cache for a file that is not a note', async () => {
+    it('should trigger deleted with empty metadata for a file that is not a note', async () => {
       const app = App.createConfigured__();
       const file = app.vault.createSync__('data.txt', '');
       const deleted = vi.fn();
@@ -880,14 +1012,14 @@ homepage: "[[Fm]]"
 
       await app.vault.delete(file);
 
-      expect(deleted).toHaveBeenCalledExactlyOnceWith(file, null);
+      expect(deleted).toHaveBeenCalledExactlyOnceWith(file, {});
     });
 
     it('should not trigger finished while a task is in progress', async () => {
       const app = App.createConfigured__();
       const file = app.vault.createSync__('note.md', '');
       const log: unknown[] = [];
-      logResolveEvents(app, log);
+      await logResolveEvents(app, log);
       app.metadataCache.inProgressTaskCount = 1;
 
       await app.vault.delete(file);
@@ -899,7 +1031,7 @@ homepage: "[[Fm]]"
       const app = App.createConfigured__();
       const file = app.vault.createSync__('note.md', '');
       const log: unknown[] = [];
-      logResolveEvents(app, log);
+      await logResolveEvents(app, log);
       app.metadataCache.initialized = false;
 
       await app.vault.delete(file);

@@ -206,9 +206,12 @@ export class App {
       app.vault.createFolderSync__(folder);
     }
 
+    // The seeded files are the vault the app starts with, so no event about them reaches a handler a test registers later.
+    app.metadataCache.initialized = false;
     for (const [filePath, content] of fileEntries) {
       app.vault.createSync__(filePath, content);
     }
+    app.metadataCache.initialized = true;
 
     return app;
   }
