@@ -806,6 +806,14 @@ describe('Vault', () => {
       expect(handler).toHaveBeenCalledWith(file, 'old.md');
     });
 
+    it('should lower-case the extension of the new name', async () => {
+      const app = App.createConfigured__({ files: { 'note.txt': '' } });
+      const file = ensureNonNullable(app.vault.getFileByPath('note.txt'));
+      await app.vault.rename(file, 'NOTE.MD');
+      expect(file.basename).toBe('NOTE');
+      expect(file.extension).toBe('md');
+    });
+
     it('should handle renaming a file without an extension', async () => {
       const app = App.createConfigured__();
       const file = await app.vault.create('readme', 'data');

@@ -398,17 +398,6 @@ describe('MetadataCache', () => {
       expect(app.metadataCache.getFirstLinkpathDest('dot.1', '')?.path).toBe('b/dot.1.md');
     });
 
-    it('should prefer an exact match over a case-folded one', async () => {
-      const app = App.createConfigured__();
-      await app.vault.createFolder('a');
-      await app.vault.createFolder('b');
-      const upper = await app.vault.create('a/Note.md', '');
-      const lower = await app.vault.create('b/note.md', '');
-      await flushMicrotasks();
-      expect(app.metadataCache.getFirstLinkpathDest('note', '')).toBe(lower);
-      expect(app.metadataCache.getFirstLinkpathDest('Note', '')).toBe(upper);
-    });
-
     it('should resolve a case-folded link in the link graph', async () => {
       const app = App.createConfigured__();
       await app.vault.create('Target.md', '');
@@ -416,6 +405,119 @@ describe('MetadataCache', () => {
       await flushMicrotasks();
       expect(app.metadataCache.resolvedLinks['source.md']).toEqual({ 'Target.md': 1 });
       expect(app.metadataCache.unresolvedLinks['source.md']).toEqual({});
+    });
+  });
+
+  // The expected answers were measured on Obsidian 1.16.3 with the same files, created in the same order.
+  describe('getLinkpathDest', () => {
+    const PATHS = [
+      'a/sub/note.md',
+      'b/sub/note.md',
+      'b/Same.md',
+      'a/v1.2',
+      'x/v1.2.md',
+      'bb/p.md',
+      'a/p.md',
+      'c/Pair.md',
+      'dd/pair.md',
+      't2/tie.md',
+      't1/tie.md',
+      'root.md',
+      'a/root.md',
+      'up/NOTE.MD',
+      'up/Pic.PNG',
+      'up/low.md',
+      'source.md'
+    ];
+
+    function createApp(): App {
+      return App.createConfigured__({ files: Object.fromEntries(PATHS.map((path) => [path, ''])) });
+    }
+
+    function getPaths(app: App, linkpath: string, sourcePath: string): string[] {
+      return app.metadataCache.getLinkpathDest(linkpath, sourcePath).map((file) => file.path);
+    }
+
+    it.each([
+      // The end of a path, the files near the source first, then the shorter paths.
+      ['sub/note', '', ['a/sub/note.md', 'b/sub/note.md']],
+      ['sub/note', 'b/x.md', ['b/sub/note.md', 'a/sub/note.md']],
+      ['note', 'b/x.md', ['b/sub/note.md', 'up/NOTE.MD', 'a/sub/note.md']],
+      ['note', 'a/x.md', ['a/sub/note.md', 'up/NOTE.MD', 'b/sub/note.md']],
+      ['note', 'up/x.md', ['up/NOTE.MD', 'a/sub/note.md', 'b/sub/note.md']],
+      ['wrong/same', '', []],
+      ['same', '', ['b/Same.md']],
+      ['sub/', '', []],
+      // Plain string tests: a part of a folder name matches too.
+      ['ub/note', '', ['a/sub/note.md', 'b/sub/note.md']],
+      ['p', 'b/x.md', ['bb/p.md', 'a/p.md']],
+      // Case gives no preference.
+      ['pair', '', ['c/Pair.md', 'dd/pair.md']],
+      ['Pair', 'dd/x.md', ['dd/pair.md', 'c/Pair.md']],
+      // Paths of one length keep the order of creation.
+      ['tie', '', ['t2/tie.md', 't1/tie.md']],
+      // Relative links.
+      ['./sub/note', 'b/x.md', ['b/sub/note.md']],
+      ['../a/sub/note', 'b/x.md', ['a/sub/note.md']],
+      ['./../a/sub/note', 'b/x.md', ['a/sub/note.md']],
+      ['../../../a/sub/note', 'b/x.md', ['a/sub/note.md']],
+      ['../sub/note', 'b/x.md', ['a/sub/note.md', 'b/sub/note.md']],
+      ['./nope/note', 'b/x.md', []],
+      ['./Same', 'a/x.md', []],
+      ['./root', '', ['root.md']],
+      ['./root', 'a/x.md', ['a/root.md']],
+      // Full paths.
+      ['root', 'a/x.md', ['root.md']],
+      ['a/root', '', ['a/root.md']],
+      ['up/note', '', ['up/NOTE.MD']],
+      ['/b/same', '', ['b/Same.md']],
+      ['/sub/note', '', []],
+      ['/note', '', []],
+      // A name with a dot is tried with `.md` only when no file has it.
+      ['x/v1.2', '', []],
+      ['x/v1.2.md', '', ['x/v1.2.md']],
+      ['v1.2', 'x/y.md', ['a/v1.2']],
+      ['pic.png', '', ['up/Pic.PNG']],
+      // The link of a heading.
+      ['', 'source.md', ['source.md']],
+      ['', '', []],
+      ['', 'missing.md', []]
+    ])('should answer "%s" from "%s" with %j', (linkpath, sourcePath, expected) => {
+      const app = createApp();
+      expect(getPaths(app, linkpath, sourcePath)).toEqual(expected);
+      expect(app.metadataCache.getFirstLinkpathDest(linkpath, sourcePath)?.path ?? null).toBe(expected[0] ?? null);
+    });
+
+    it('should put a renamed file after the others of the same path length', async () => {
+      const app = createApp();
+      const file = ensureNonNullable(app.vault.getFileByPath('t2/tie.md'));
+      await app.vault.rename(file, 't2/other.md');
+      await app.vault.rename(file, 't2/tie.md');
+      expect(getPaths(app, 'tie', '')).toEqual(['t1/tie.md', 't2/tie.md']);
+    });
+
+    it('should answer nothing from a file outside the vault', () => {
+      expect(getPaths(createApp(), 'root', 'file:C:/folder/external.md')).toEqual([]);
+    });
+  });
+
+  describe('a note whose extension is not in lower case', () => {
+    it('should be indexed like any other note', async () => {
+      const app = App.createConfigured__();
+      const file = app.vault.createSync__('NOTE.MD', '# Upper');
+      expect(app.metadataCache.getFileCache(file)?.headings?.[0]?.heading).toBe('Upper');
+      expect(app.metadataCache.fileToLinktext(file, '')).toBe('NOTE');
+      expect(app.vault.getMarkdownFiles()).toEqual([file]);
+
+      await app.vault.rename(file, 'note.txt');
+      expect(app.metadataCache.getFileCache(file)).toEqual({});
+    });
+
+    it('should answer null while it is not indexed', () => {
+      const app = App.createConfigured__();
+      const file = app.vault.createSync__('NOTE.MD', '');
+      app.metadataCache.cache__.delete(file.path);
+      expect(app.metadataCache.getFileCache(file)).toBeNull();
     });
   });
 
@@ -604,12 +706,25 @@ homepage: "[[Fm]]"
       expect(app.metadataCache.resolvedLinks['source.md']).toEqual({ 'target.md': 2 });
     });
 
-    it('should ignore pure heading links', () => {
+    it('should count a pure heading link as a link of the note to itself', async () => {
       const app = App.createConfigured__();
-      app.vault.createSync__('source.md', 'Jump to [[#Section]]');
+      app.vault.createSync__('source.md', 'Jump to [[#Section]] and ![[#Section]]');
 
-      expect(app.metadataCache.resolvedLinks['source.md']).toEqual({});
+      expect(app.metadataCache.resolvedLinks['source.md']).toEqual({ 'source.md': 2 });
       expect(app.metadataCache.unresolvedLinks['source.md']).toEqual({});
+
+      await app.vault.rename(ensureNonNullable(app.vault.getFileByPath('source.md')), 'moved.md');
+
+      expect(app.metadataCache.resolvedLinks).toEqual({ 'moved.md': { 'moved.md': 2 } });
+    });
+
+    it('should resolve a link to the file nearest to its source', async () => {
+      const app = App.createConfigured__({ files: { 'a/note.md': '', 'b/source.md': '[[note]] [[../a/note]]' } });
+      expect(app.metadataCache.resolvedLinks['b/source.md']).toEqual({ 'a/note.md': 2 });
+
+      await app.vault.create('b/note.md', '');
+
+      expect(app.metadataCache.resolvedLinks['b/source.md']).toEqual({ 'a/note.md': 1, 'b/note.md': 1 });
     });
 
     it('should resolve embeds', () => {

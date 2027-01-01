@@ -13,6 +13,7 @@ import type {
 import type { TAbstractFile } from './TAbstractFile.ts';
 
 import { castTo } from '../internal/castTo.ts';
+import { splitFileName } from '../internal/file-name.ts';
 import { InMemoryAdapter } from '../internal/in-memory-adapter.ts';
 import {
   noop,
@@ -868,9 +869,9 @@ export class Vault extends Events {
     file.path = newPath;
     file.name = ensureNonNullable(newPath.split('/').at(-1));
     if (file instanceof TFile) {
-      const dotIndex = file.name.lastIndexOf('.');
-      file.extension = dotIndex === -1 ? '' : file.name.slice(dotIndex + 1);
-      file.basename = dotIndex === -1 ? file.name : file.name.slice(0, dotIndex);
+      const { basename, extension } = splitFileName(file.name);
+      file.basename = basename;
+      file.extension = extension;
     }
 
     this.setVaultAbstractFile__(newPath, file);

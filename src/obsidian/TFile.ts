@@ -11,6 +11,7 @@ import type {
 
 import type { Vault } from './Vault.ts';
 
+import { splitFileName } from '../internal/file-name.ts';
 import { noop } from '../internal/noop.ts';
 import { strictProxy } from '../internal/strict-proxy.ts';
 import { TAbstractFile } from './TAbstractFile.ts';
@@ -20,12 +21,13 @@ import { TAbstractFile } from './TAbstractFile.ts';
  */
 export class TFile extends TAbstractFile {
   /**
-   * The file name without its extension.
+   * The file name without its extension; the whole name when it has none.
    */
   public basename: string;
 
   /**
-   * The file extension without the leading dot; empty when the name has no dot.
+   * The file extension in lower case, without the leading dot. It is empty when the name has no dot, or only one that
+   * starts or ends it.
    */
   public extension: string;
 
@@ -35,16 +37,16 @@ export class TFile extends TAbstractFile {
   public stat: FileStatsOriginal = { ctime: 0, mtime: 0, size: 0 };
 
   /**
-   * Creates a file and splits its name into basename and extension at the last dot.
+   * Creates a file and splits its name into basename and extension.
    *
    * @param vault - The vault the file belongs to.
    * @param path - The file's vault-relative path.
    */
   protected constructor(vault: Vault, path: string) {
     super(vault, path);
-    const dotIndex = this.name.lastIndexOf('.');
-    this.extension = dotIndex === -1 ? '' : this.name.slice(dotIndex + 1);
-    this.basename = dotIndex === -1 ? this.name : this.name.slice(0, dotIndex);
+    const { basename, extension } = splitFileName(this.name);
+    this.basename = basename;
+    this.extension = extension;
     const self = strictProxy(this);
     self.constructor2__(vault, path);
     return self;

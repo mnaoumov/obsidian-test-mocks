@@ -16,6 +16,7 @@ import { markFileValue } from '../internal/bases-values/file-value-registry.ts';
 import { createFrontMatterObjectValue } from '../internal/bases-values/front-matter-object-value.ts';
 import { linkValueFromReference } from '../internal/bases-values/link-value-from-reference.ts';
 import { TagsListValue } from '../internal/bases-values/tags-list-value.ts';
+import { splitFileName } from '../internal/file-name.ts';
 import { noop } from '../internal/noop.ts';
 import { strictProxy } from '../internal/strict-proxy.ts';
 import { ensureNonNullable } from '../internal/type-guards.ts';
@@ -380,7 +381,6 @@ export class FileValue extends NotNullValue {
  */
 function getShortName(path: string): string {
   const name = path.slice(path.lastIndexOf('/') + 1);
-  const dotIndex = name.lastIndexOf('.');
-  const hasExtension = dotIndex > 0 && dotIndex < name.length - 1;
-  return hasExtension && name.slice(dotIndex + 1).toLowerCase() === MD_EXTENSION ? name.slice(0, dotIndex) : name;
+  const { basename, extension } = splitFileName(name);
+  return extension === MD_EXTENSION ? basename : name;
 }

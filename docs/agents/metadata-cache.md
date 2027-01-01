@@ -65,14 +65,24 @@
     while it is `false`. The mock has no preload, and it triggers `finished` only while `initialized` is `true`, which it checks when the event is queued
     and again when it is due. So a test that sets it to `false` must set it back and trigger `finished` itself.
 
-- **`MetadataCache.getFirstLinkpathDest` ignores case, as Obsidian's link index does** (2026-10-09, `getLinkpathDest`
-  in Obsidian 1.14.x's `app.js`, which looks names up lower-cased and compares lower-cased paths). So `[[homepage]]`
-  reaches `HomePage.md`, and the link graph records it as resolved. One deliberate departure: an EXACT-case match still
-  wins over a case-folded one, where Obsidian has no case preference at all — the mock already ignores `sourcePath`, so
-  it never reproduced Obsidian's candidate order.
-  - **A link names a whole file name** (2026-12-31, same function): the linkpath itself when its name holds a dot, then the
-    linkpath plus `.md`. So `[[note]]` does not reach `note.png`, and `[[LICENSE]]` does not reach a file with no extension,
-    in Obsidian either. The mock used to match the basename of any file.
+- **`MetadataCache.getLinkpathDest` is a port of Obsidian's**, quirks included (2026-12-31, `getLinkpathDest` in Obsidian
+  1.16.3's `app.js`, and measured on it over CDP; the table in `MetadataCache.test.ts` holds the measured answers).
+  `getFirstLinkpathDest` answers its first file, and `fileToLinktext` uses the short name only when it answers one file.
+  - **A link names a whole file name**: the linkpath itself when its name holds a dot, then the linkpath plus `.md`. So
+    `[[note]]` does not reach `note.png`, and `[[LICENSE]]` does not reach a file with no extension. The `.md` is not tried
+    once ANY folder holds a file of the first name: with `a/v1.2` and `x/v1.2.md`, `[[x/v1.2]]` finds nothing.
+  - **The order**: a full path, or a relative one that leads to a file, answers that file alone. Otherwise the files whose
+    path ends with the linkpath, those near the source first, then the shorter paths, then the order the vault holds them
+    in, which a rename moves to the end.
+  - **The folder and path-end tests are plain string tests.** From `b/x.md`, `bb/p.md` counts as near, and `ub/note` reaches
+    `a/sub/note.md`. For a `./` or `../` link, near means the folder the link leads to.
+  - **Case gives no preference.** The mock used to let an exact-case match win (until 2026-12-31), because it ignored the
+    source path and had no order of its own. It has Obsidian's now, so `[[pair]]` reaches `c/Pair.md` before
+    `dd/pair.md`.
+  - **An empty linkpath is the source itself**, so `[[#Heading]]` counts in the link graph as a link of the note to itself.
+    A backlink walk in a handler therefore meets the note's own path, in the app too.
+  - **From a file outside the vault it answers nothing.** Obsidian looks beside that file among the external files it has
+    loaded, and the mock keeps no list of those.
 
 - **`stripHeadingForLink` is a port of Obsidian's own** (2026-11-26, `Wi` in Obsidian 1.15.1's `app.js`). Every `:`,
   `#`, `|`, `^`, `\`, line break, `%%`, `[[` and `]]` becomes a space, whitespace runs collapse to one space, and the

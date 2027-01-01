@@ -14,6 +14,7 @@ import type { App } from './App.ts';
 import type { TAbstractFile } from './TAbstractFile.ts';
 import type { TFile } from './TFile.ts';
 
+import { splitFileName } from '../internal/file-name.ts';
 import { InMemoryAdapter } from '../internal/in-memory-adapter.ts';
 import {
   noop,
@@ -357,8 +358,9 @@ export class FileManager {
     const prefix = (parent ?? vault.getRoot()).getParentPrefix();
     let baseName = name.trim();
     if (baseName) {
-      if (getExtension(baseName) === MARKDOWN_EXTENSION) {
-        baseName = stripExtension(baseName);
+      const { basename, extension } = splitFileName(baseName);
+      if (extension === MARKDOWN_EXTENSION) {
+        baseName = basename;
       }
       baseName = normalizePath(baseName);
     } else {
@@ -387,11 +389,6 @@ function fillTemplateDateAndTime(template: string): string {
   });
 }
 
-function getExtension(name: string): string {
-  const dotIndex = name.lastIndexOf('.');
-  return [-1, 0, name.length - 1].includes(dotIndex) ? '' : name.slice(dotIndex + 1).toLowerCase();
-}
-
 function getInvalidFileNameCharacters(): string {
   if (Platform.isWin) {
     return WINDOWS_INVALID_FILE_NAME_CHARACTERS;
@@ -405,7 +402,7 @@ function isValidFileName(name: string): boolean {
       return false;
     }
     const fileName = name.slice(name.lastIndexOf('/') + 1);
-    if (WINDOWS_RESERVED_FILE_NAME_REG_EXP.test(stripExtension(fileName))) {
+    if (WINDOWS_RESERVED_FILE_NAME_REG_EXP.test(splitFileName(fileName).basename)) {
       return false;
     }
   }
@@ -418,9 +415,4 @@ function isValidFileName(name: string): boolean {
     }
   }
   return true;
-}
-
-function stripExtension(name: string): string {
-  const dotIndex = name.lastIndexOf('.');
-  return [-1, 0, name.length - 1].includes(dotIndex) ? name : name.slice(0, dotIndex);
 }
