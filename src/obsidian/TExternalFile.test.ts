@@ -1,5 +1,3 @@
-import type { TExternalFile as TExternalFileOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -59,7 +57,7 @@ describe('TExternalFile', () => {
 
   it('should round-trip through asOriginalType3__ and fromOriginalType3__', () => {
     const file = TExternalFile.create2__(createVault(), '/outside/a.md');
-    const original: TExternalFileOriginal = file.asOriginalType3__();
+    const original = file.asOriginalType3__();
     const mock = TExternalFile.fromOriginalType3__(original);
     expect(mock.getRealPath()).toBe('/outside/a.md');
   });

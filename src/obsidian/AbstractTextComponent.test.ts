@@ -129,7 +129,7 @@ describe('AbstractTextComponent', () => {
 
     it('should return the same instance via AbstractTextComponent base class', () => {
       const component = new BareTextComponent(createEl('input'));
-      const original: AbstractTextComponentOriginal<HTMLInputElement> = component.asOriginalType3__();
+      const original = component.asOriginalType3__();
       expect(original).toBe(component);
     });
   });

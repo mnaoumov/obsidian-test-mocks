@@ -1,5 +1,3 @@
-import type { MenuSeparator as MenuSeparatorOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -20,7 +18,7 @@ describe('MenuSeparator', () => {
     it('should return the same instance typed as the original', () => {
       const menu = Menu.create2__();
       const separator = MenuSeparator.create__(menu);
-      const original: MenuSeparatorOriginal = separator.asOriginalType__();
+      const original = separator.asOriginalType__();
       expect(original).toBe(separator);
     });
   });

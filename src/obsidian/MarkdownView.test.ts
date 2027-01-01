@@ -1,5 +1,3 @@
-import type { MarkdownView as MarkdownViewOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -270,7 +268,7 @@ describe('MarkdownView', () => {
   describe('asOriginalType7__', () => {
     it('should return the same instance typed as the original', () => {
       const view = createMarkdownView();
-      const original: MarkdownViewOriginal = view.asOriginalType7__();
+      const original = view.asOriginalType7__();
       expect(original).toBe(view);
     });
   });

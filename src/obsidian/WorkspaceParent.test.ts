@@ -1,5 +1,3 @@
-import type { WorkspaceParent as WorkspaceParentOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -24,13 +22,13 @@ describe('WorkspaceParent', () => {
   describe('asOriginalType3__()', () => {
     it('should return the same instance typed as the original', () => {
       const parent = WorkspaceFloating.create2__();
-      const original: WorkspaceParentOriginal = parent.asOriginalType3__();
+      const original = parent.asOriginalType3__();
       expect(original).toBe(parent);
     });
 
     it('should return the same instance via WorkspaceParent base class', () => {
       const parent = new BareWorkspaceParent();
-      const original: WorkspaceParentOriginal = parent.asOriginalType3__();
+      const original = parent.asOriginalType3__();
       expect(original).toBe(parent);
     });
   });

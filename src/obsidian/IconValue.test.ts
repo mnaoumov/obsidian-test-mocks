@@ -1,5 +1,3 @@
-import type { IconValue as IconValueOriginal } from 'obsidian';
-
 import {
   afterEach,
   describe,
@@ -35,7 +33,7 @@ describe('IconValue', () => {
   describe('asOriginalType5__', () => {
     it('should return the same instance typed as the original', () => {
       const value = IconValue.create2__();
-      const original: IconValueOriginal = value.asOriginalType5__();
+      const original = value.asOriginalType5__();
       expect(original).toBe(value);
     });
   });

@@ -239,7 +239,7 @@ export class ButtonComponent extends BaseComponent {
     const removeLoading = (): void => {
       this.buttonEl.removeClass('mod-loading');
     };
-    Promise.resolve(result).then(removeLoading).catch((error: unknown) => {
+    Promise.resolve(result).then(removeLoading).catch((error) => {
       removeLoading();
       console.error(error);
     });

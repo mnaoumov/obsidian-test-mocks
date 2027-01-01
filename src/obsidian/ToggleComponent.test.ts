@@ -1,5 +1,3 @@
-import type { ToggleComponent as ToggleComponentOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -117,7 +115,7 @@ describe('ToggleComponent', () => {
   describe('asOriginalType3__', () => {
     it('should return the same instance typed as the original', () => {
       const toggle = ToggleComponent.create__(createDiv());
-      const original: ToggleComponentOriginal = toggle.asOriginalType3__();
+      const original = toggle.asOriginalType3__();
       expect(original).toBe(toggle);
     });
   });

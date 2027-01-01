@@ -1,5 +1,3 @@
-import type { SettingGroup as SettingGroupOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -158,7 +156,7 @@ describe('SettingGroup', () => {
   describe('asOriginalType__', () => {
     it('should return the same instance typed as the original', () => {
       const group = SettingGroup.create__(createDiv());
-      const original: SettingGroupOriginal = group.asOriginalType__();
+      const original = group.asOriginalType__();
       expect(original).toBe(group);
     });
   });

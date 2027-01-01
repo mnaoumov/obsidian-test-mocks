@@ -1,5 +1,3 @@
-import type { TFile as TFileOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -78,7 +76,7 @@ describe('TFile', () => {
     it('should return the same instance typed as the original', () => {
       const vault = createVault();
       const file = TFile.create__(vault, 'note.md');
-      const original: TFileOriginal = file.asOriginalType2__();
+      const original = file.asOriginalType2__();
       expect(original).toBe(file);
     });
   });

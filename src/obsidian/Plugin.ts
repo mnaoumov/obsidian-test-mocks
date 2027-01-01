@@ -348,7 +348,7 @@ export abstract class Plugin extends Component {
   ): MarkdownPostProcessorOriginal {
     this.markdownCodeBlockProcessors__.set(language, handler);
     // eslint-disable-next-line func-style, func-names, unicorn/consistent-function-scoping -- Mock implementation. It stays local because each registration has to return a DISTINCT function object; a module-scope one would make every call push and return the same identity.
-    const processor: MarkdownPostProcessorOriginal = function (_el: HTMLElement, _context: MarkdownPostProcessorContextOriginal): void {
+    const processor: MarkdownPostProcessorOriginal = function (_el, _context): void {
       noop();
     };
     this.markdownPostProcessors__.push(processor);

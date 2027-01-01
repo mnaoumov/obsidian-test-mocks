@@ -1,5 +1,3 @@
-import type { DropdownComponent as DropdownComponentOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -38,7 +36,7 @@ describe('DropdownComponent', () => {
   describe('asOriginalType3__', () => {
     it('should return the same instance typed as the original obsidian type', () => {
       const dropdown = createDropdown();
-      const original: DropdownComponentOriginal = dropdown.asOriginalType3__();
+      const original = dropdown.asOriginalType3__();
       expect(original).toBe(dropdown);
     });
   });

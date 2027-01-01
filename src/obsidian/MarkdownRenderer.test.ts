@@ -1,5 +1,3 @@
-import type { MarkdownRenderer as MarkdownRendererOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -50,14 +48,14 @@ describe('MarkdownRenderer', () => {
       const leaf = WorkspaceLeaf.create2__(app);
       const mdView = MarkdownView.create2__(leaf);
       const renderer = MarkdownPreviewView.create3__(mdView);
-      const original: MarkdownRendererOriginal = renderer.asOriginalType3__();
+      const original = renderer.asOriginalType3__();
       expect(original).toBe(renderer);
     });
 
     it('should return the same instance via MarkdownRenderer base class', () => {
       const app = App.createConfigured__();
       const renderer = new ConcreteMarkdownRenderer(app, createDiv());
-      const original: MarkdownRendererOriginal = renderer.asOriginalType3__();
+      const original = renderer.asOriginalType3__();
       expect(original).toBe(renderer);
     });
   });

@@ -1,5 +1,3 @@
-import type { NullValue as NullValueOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -55,7 +53,7 @@ describe('NullValue', () => {
 
   describe('asOriginalType2__', () => {
     it('should return the same instance typed as the original', () => {
-      const original: NullValueOriginal = NullValue.value.asOriginalType2__();
+      const original = NullValue.value.asOriginalType2__();
       expect(original).toBe(NullValue.value);
     });
   });

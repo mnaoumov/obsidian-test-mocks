@@ -1,5 +1,3 @@
-import type { WorkspaceRoot as WorkspaceRootOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -36,7 +34,7 @@ describe('WorkspaceRoot', () => {
     it('should return the same instance typed as the original', () => {
       const app = App.createConfigured__();
       const root = WorkspaceRoot.create3__(app.workspace, 'vertical');
-      const original: WorkspaceRootOriginal = root.asOriginalType6__();
+      const original = root.asOriginalType6__();
       expect(original).toBe(root);
     });
   });

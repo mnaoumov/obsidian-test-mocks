@@ -1,5 +1,3 @@
-import type { DisplayValueComponent as DisplayValueComponentOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -59,7 +57,7 @@ describe('DisplayValueComponent', () => {
   describe('asOriginalType__', () => {
     it('should return the same instance typed as the original', () => {
       const comp = DisplayValueComponent.create__(createDiv());
-      const original: DisplayValueComponentOriginal = comp.asOriginalType__();
+      const original = comp.asOriginalType__();
       expect(original).toBe(comp);
     });
   });

@@ -1,5 +1,3 @@
-import type { FileSystemAdapter as FileSystemAdapterOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -30,7 +28,7 @@ describe('FileSystemAdapter', () => {
   describe('asOriginalType__', () => {
     it('should return the same instance typed as the original obsidian type', () => {
       const adapter = createAdapter();
-      const original: FileSystemAdapterOriginal = adapter.asOriginalType__();
+      const original = adapter.asOriginalType__();
       expect(original).toBe(adapter);
     });
   });

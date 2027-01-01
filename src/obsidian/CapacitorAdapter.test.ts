@@ -1,5 +1,3 @@
-import type { CapacitorAdapter as CapacitorAdapterOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -30,7 +28,7 @@ describe('CapacitorAdapter', () => {
   describe('asOriginalType__', () => {
     it('should return the same instance typed as the original obsidian type', () => {
       const adapter = createAdapter();
-      const original: CapacitorAdapterOriginal = adapter.asOriginalType__();
+      const original = adapter.asOriginalType__();
       expect(original).toBe(adapter);
     });
   });

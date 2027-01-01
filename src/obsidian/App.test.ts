@@ -1,5 +1,3 @@
-import type { App as AppOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -117,7 +115,7 @@ describe('App', () => {
   describe('asOriginalType__', () => {
     it('should return the same instance typed as the original obsidian type', () => {
       const app = App.createConfigured__();
-      const original: AppOriginal = app.asOriginalType__();
+      const original = app.asOriginalType__();
       expect(original).toBe(app);
     });
 

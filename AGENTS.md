@@ -125,10 +125,12 @@ L11. **Track every new `obsidian` release.** Whenever a new `obsidian` package i
 
 `tsconfig.json` sets `skipLibCheck: true`. This is a deliberate exception to the usual "never weaken `@tsconfig/strictest`" stance: it lets `tsc` type-check our `.ts` files without failing on broken upstream `.d.ts` files we do not control (e.g. a given version's `@vitest/runner` declarations, which ship optional properties that violate `exactOptionalPropertyTypes`). This replaces the old `patch-package` workaround — there is no longer a `patches/` directory or a `postinstall` hook.
 
-The declarations we author are still fully validated. `scripts/build-compile.ts` (run by `build:compile`) does two passes:
+The declarations we author are still fully validated. `scripts/build-compile.ts` (run by `build:compile`) calls `buildCompileTypeScript()` from `@mnaoumov/typescript-dev-toolkit/build`, which does two passes on TypeScript 7:
 
 1. `tsc --build --force` — the normal compile, with `skipLibCheck: true`.
-2. An in-memory re-check via `checkProjectTypes()` (from `@mnaoumov/typescript-dev-toolkit/check-project-types`) with `skipLibCheck: false`, reporting **only** diagnostics whose source file is under the project root and outside `node_modules`. It prints `Ignored N diagnostic(s) outside the validated set.` — when upstream is fixed and `N` reaches `0`, the workaround is no longer doing anything and `skipLibCheck` can go back to `false`.
+2. An in-memory re-check with `skipLibCheck: false`, reporting **only** diagnostics whose source file is under the project root and outside `node_modules`. It prints `Ignored N diagnostic(s) outside the validated set.` — when upstream is fixed and `N` reaches `0`, the workaround is no longer doing anything and `skipLibCheck` can go back to `false`.
+
+The toolkit installs TypeScript 7 as `@typescript/native`, while the `typescript` package stays on 6 for ESLint. Both declare a `tsc` command, so a script runs the compiler with `resolveNativeTscCommand()` from `@mnaoumov/typescript-dev-toolkit/native-typescript`, as `scripts/build-types.ts` does for the published declarations.
 
 ## Testing
 

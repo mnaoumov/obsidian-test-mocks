@@ -1,7 +1,6 @@
 import type {
   DataAdapter as DataAdapterOriginal,
-  FileStats as FileStatsOriginal,
-  Vault as VaultOriginal
+  FileStats as FileStatsOriginal
 } from 'obsidian';
 
 import {
@@ -37,7 +36,7 @@ describe('Vault', () => {
   describe('asOriginalType2__()', () => {
     it('should return the same instance typed as the original', () => {
       const app = App.createConfigured__();
-      const original: VaultOriginal = app.vault.asOriginalType2__();
+      const original = app.vault.asOriginalType2__();
       expect(original).toBe(app.vault);
     });
   });

@@ -1,5 +1,3 @@
-import type { RenderContext as RenderContextOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -29,7 +27,7 @@ describe('RenderContext', () => {
     it('should return the same instance typed as the original', () => {
       const app = App.createConfigured__();
       const context = RenderContext.create__(app);
-      const original: RenderContextOriginal = context.asOriginalType__();
+      const original = context.asOriginalType__();
       expect(original).toBe(context);
     });
   });

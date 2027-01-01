@@ -1,5 +1,3 @@
-import type { WorkspaceContainer as WorkspaceContainerOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -26,14 +24,14 @@ describe('WorkspaceContainer', () => {
     it('should return the same instance typed as the original', () => {
       const app = App.createConfigured__();
       const container = WorkspaceRoot.create3__(app.workspace, 'vertical');
-      const original: WorkspaceContainerOriginal = container.asOriginalType5__();
+      const original = container.asOriginalType5__();
       expect(original).toBe(container);
     });
 
     it('should return the same instance via WorkspaceContainer base class', () => {
       const app = App.createConfigured__();
       const container = new BareWorkspaceContainer(app.workspace);
-      const original: WorkspaceContainerOriginal = container.asOriginalType5__();
+      const original = container.asOriginalType5__();
       expect(original).toBe(container);
     });
   });

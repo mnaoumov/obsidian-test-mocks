@@ -1,5 +1,3 @@
-import type { WorkspaceRibbon as WorkspaceRibbonOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -20,7 +18,7 @@ describe('WorkspaceRibbon', () => {
     it('should return the same instance typed as the original', () => {
       const app = App.createConfigured__();
       const ribbon = WorkspaceRibbon.create__(app.workspace, 'left');
-      const original: WorkspaceRibbonOriginal = ribbon.asOriginalType__();
+      const original = ribbon.asOriginalType__();
       expect(original).toBe(ribbon);
     });
   });

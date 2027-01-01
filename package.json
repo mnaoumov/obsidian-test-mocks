@@ -164,7 +164,7 @@
     "@eslint/config-helpers": "^0.7.0",
     "@eslint/js": "^10.0.1",
     "@jest/globals": "^30.5.2",
-    "@mnaoumov/typescript-dev-toolkit": "^18.0.0",
+    "@mnaoumov/typescript-dev-toolkit": "^19.0.1",
     "@mnaoumov/typescript-lib": "^4.2.0",
     "@resvg/resvg-js": "^2.6.2",
     "@stylistic/eslint-plugin": "^6.1.0",

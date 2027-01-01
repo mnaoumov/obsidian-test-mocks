@@ -1,5 +1,3 @@
-import type { WorkspaceFloating as WorkspaceFloatingOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -17,7 +15,7 @@ describe('WorkspaceFloating', () => {
   describe('asOriginalType4__()', () => {
     it('should return the same instance typed as the original', () => {
       const floating = WorkspaceFloating.create2__();
-      const original: WorkspaceFloatingOriginal = floating.asOriginalType4__();
+      const original = floating.asOriginalType4__();
       expect(original).toBe(floating);
     });
   });

@@ -1,5 +1,3 @@
-import type { SettingPage as SettingPageOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -44,7 +42,7 @@ describe('SettingPage', () => {
   describe('asOriginalType__', () => {
     it('should return the same instance typed as the original', () => {
       const page = new ConcreteSettingPage();
-      const original: SettingPageOriginal = page.asOriginalType__();
+      const original = page.asOriginalType__();
       expect(original).toBe(page);
     });
   });

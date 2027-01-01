@@ -71,7 +71,7 @@ describe('FuzzySuggestModal', () => {
   describe('asOriginalType2__', () => {
     it('should return the same instance typed as the original obsidian type', () => {
       const modal = createModal();
-      const original: FuzzySuggestModalOriginal<string> = modal.asOriginalType3__();
+      const original = modal.asOriginalType3__();
       expect(original).toBe(modal);
     });
   });

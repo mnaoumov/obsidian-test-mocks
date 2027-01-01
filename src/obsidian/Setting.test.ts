@@ -1,5 +1,3 @@
-import type { Setting as SettingOriginal } from 'obsidian';
-
 import {
   afterEach,
   describe,
@@ -664,7 +662,7 @@ describe('Setting', () => {
   describe('asOriginalType__', () => {
     it('should return the same instance typed as the original', () => {
       const setting = Setting.create__(createDiv());
-      const original: SettingOriginal = setting.asOriginalType__();
+      const original = setting.asOriginalType__();
       expect(original).toBe(setting);
     });
   });

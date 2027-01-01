@@ -61,7 +61,7 @@ describe('EditorSuggest', () => {
   describe('asOriginalType2__', () => {
     it('should return the same instance typed as the original obsidian type', () => {
       const suggest = createSuggest();
-      const original: EditorSuggestOriginal<string> = suggest.asOriginalType2__();
+      const original = suggest.asOriginalType2__();
       expect(original).toBe(suggest);
     });
   });

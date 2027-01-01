@@ -145,7 +145,7 @@ describe('TFolder', () => {
     it('should return the same instance typed as the original', () => {
       const app = App.createConfigured__();
       const folder = TFolder.create__(app.vault, 'my-folder');
-      const original: TAbstractFileOriginal = folder.asOriginalType__();
+      const original = folder.asOriginalType__();
       expect(original).toBe(folder);
     });
   });

@@ -1,5 +1,3 @@
-import type { View as ViewOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -138,7 +136,7 @@ describe('View', () => {
   describe('asOriginalType2__', () => {
     it('should return the same instance typed as the original', () => {
       const view = createView();
-      const original: ViewOriginal = view.asOriginalType2__();
+      const original = view.asOriginalType2__();
       expect(original).toBe(view);
     });
   });

@@ -184,7 +184,7 @@ export class RenderContext {
       }
     });
 
-    linkEl.onClickEvent(($event: MouseEvent) => {
+    linkEl.onClickEvent(($event) => {
       if ($event.button !== PRIMARY_MOUSE_BUTTON && $event.button !== MIDDLE_MOUSE_BUTTON) {
         return;
       }
@@ -192,7 +192,7 @@ export class RenderContext {
       $event.preventDefault();
       // Obsidian fires this and forgets it. The mock logs a rejection rather than leaving an unhandled one
       // behind, the same way `ButtonComponent.simulateClick__` handles its click handler's promise.
-      app.workspace.openLinkText(linktext, '', Keymap.isModEvent($event)).catch((error: unknown) => {
+      app.workspace.openLinkText(linktext, '', Keymap.isModEvent($event)).catch((error) => {
         console.error(error);
       });
     });

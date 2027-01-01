@@ -1,5 +1,3 @@
-import type { WorkspaceSplit as WorkspaceSplitOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -40,7 +38,7 @@ describe('WorkspaceSplit', () => {
     it('should return the same instance typed as the original', () => {
       const app = App.createConfigured__();
       const split = WorkspaceSplit.create2__(app.workspace, 'vertical');
-      const original: WorkspaceSplitOriginal = split.asOriginalType4__();
+      const original = split.asOriginalType4__();
       expect(original).toBe(split);
     });
   });

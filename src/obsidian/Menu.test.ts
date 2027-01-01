@@ -1,5 +1,3 @@
-import type { Menu as MenuOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -186,7 +184,7 @@ describe('Menu', () => {
   describe('asOriginalType2__', () => {
     it('should return the same instance typed as the original', () => {
       const menu = Menu.create2__();
-      const original: MenuOriginal = menu.asOriginalType2__();
+      const original = menu.asOriginalType2__();
       expect(original).toBe(menu);
     });
   });

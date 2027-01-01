@@ -1,5 +1,3 @@
-import type { ObjectValue as ObjectValueOriginal } from 'obsidian';
-
 import {
   describe,
   expect,
@@ -191,7 +189,7 @@ describe('ObjectValue', () => {
   describe('asOriginalType3__', () => {
     it('should return the same instance typed as the original', () => {
       const value = ObjectValue.create__({});
-      const original: ObjectValueOriginal = value.asOriginalType3__();
+      const original = value.asOriginalType3__();
       expect(original).toBe(value);
     });
   });

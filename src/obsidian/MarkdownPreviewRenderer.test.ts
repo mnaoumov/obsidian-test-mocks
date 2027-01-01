@@ -1,7 +1,4 @@
-import type {
-  MarkdownPostProcessorContext as MarkdownPostProcessorContextOriginal,
-  MarkdownPreviewRenderer as MarkdownPreviewRendererOriginal
-} from 'obsidian';
+import type { MarkdownPostProcessorContext as MarkdownPostProcessorContextOriginal } from 'obsidian';
 
 import {
   afterEach,
@@ -64,7 +61,7 @@ describe('MarkdownPreviewRenderer', () => {
   describe('asOriginalType__', () => {
     it('should return the same instance typed as the original', () => {
       const renderer = new MarkdownPreviewRenderer(null, createDiv(), createDiv(), null);
-      const original: MarkdownPreviewRendererOriginal = renderer.asOriginalType__();
+      const original = renderer.asOriginalType__();
       expect(original).toBe(renderer);
     });
   });

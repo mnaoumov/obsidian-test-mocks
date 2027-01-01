@@ -1,7 +1,4 @@
-import type {
-  DataAdapter as DataAdapterOriginal,
-  FileManager as FileManagerOriginal
-} from 'obsidian';
+import type { DataAdapter as DataAdapterOriginal } from 'obsidian';
 
 import {
   afterEach,
@@ -32,7 +29,7 @@ describe('FileManager', () => {
   describe('asOriginalType__', () => {
     it('should return the same instance typed as the original obsidian type', () => {
       const app = createApp();
-      const original: FileManagerOriginal = app.fileManager.asOriginalType__();
+      const original = app.fileManager.asOriginalType__();
       expect(original).toBe(app.fileManager);
     });
   });
