@@ -93,7 +93,7 @@ your Vitest or Jest `setupFiles` — the members work without them.
 | `View` | `close`, `open` |
 | `Workspace` | `activeLeafEvents`, `activeTabGroup`, `app`, `clearLayout`, `createLeafInTabGroup`, `deserializeLayout`, `floatingSplit`, `getFocusedContainer`, `isAttached`, `iterateLeaves`, `lastActiveFile`, `lastTabGroupStacked`, `onLayoutChange`, `readWorkspaceFile`, `requestActiveLeafEvents`, `requestLayoutChangeEvents`, `requestUpdateLayout`, `setLayout`, `splitLeaf`, `updateLayout` |
 | `WorkspaceItem` | `containerEl`, `detach`, `dimension`, `id`, `serialize`, `setDimension`, `setParent`, `type` |
-| `WorkspaceLeaf` | `_empty`, `activeTime`, `canNavigate`, `group`, `pinned`, `setDimension`, `tabHeaderCloseEl`, `tabHeaderEl`, `tabHeaderInnerIconEl`, `tabHeaderInnerTitleEl`, `tabHeaderStatusContainerEl`, `type`, `working` |
+| `WorkspaceLeaf` | `_empty`, `activeTime`, `canNavigate`, `group`, `openLinkText`, `pinned`, `setDimension`, `tabHeaderCloseEl`, `tabHeaderEl`, `tabHeaderInnerIconEl`, `tabHeaderInnerTitleEl`, `tabHeaderStatusContainerEl`, `type`, `working` |
 | `WorkspaceParent` | `allowSingleChild`, `children`, `insertChild`, `recomputeChildrenDimensions`, `removeChild`, `replaceChild` |
 | `WorkspaceRibbon` | `load`, `serialize` |
 | `WorkspaceSidedock` | `allowSingleChild`, `children`, `direction`, `recomputeChildrenDimensions`, `serialize`, `setSize`, `side`, `size` |

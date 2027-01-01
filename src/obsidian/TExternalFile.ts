@@ -8,14 +8,10 @@ import type { TExternalFile as TExternalFileOriginal } from 'obsidian';
 
 import type { Vault } from './Vault.ts';
 
+import { EXTERNAL_FILE_PATH_PREFIX } from '../internal/external-file-path.ts';
 import { noop } from '../internal/noop.ts';
 import { strictProxy } from '../internal/strict-proxy.ts';
 import { TFile } from './TFile.ts';
-
-/**
- * The prefix Obsidian puts in front of an external file's real path to form its `path`.
- */
-const EXTERNAL_FILE_PATH_PREFIX = 'file:';
 
 /**
  * Mock of Obsidian's `TExternalFile`: a `TFile` whose `path` is its filesystem path behind a `file:` prefix, as

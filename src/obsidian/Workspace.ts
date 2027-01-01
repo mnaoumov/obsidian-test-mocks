@@ -828,29 +828,25 @@ export class Workspace extends Events {
   }
 
   /**
-   * Opens the file a link resolves to, via `metadataCache.getFirstLinkpathDest`, in the leaf {@link Workspace.getLeaf}
-   * picks, and makes that leaf active. Does nothing when the link resolves to no file.
+   * Opens a link in the leaf {@link Workspace.getLeaf} picks, through {@link WorkspaceLeaf.openLinkText}: a link that
+   * matches no file creates the note, and a subpath goes into the leaf's ephemeral state.
    *
-   * @param linktext - The link text to resolve.
+   * As in Obsidian, this activates nothing by itself. `getLeaf` activates the leaf it picks, except a popout's leaf
+   * and, with the vault's `focusNewTab` setting off, a new tab's.
+   *
+   * @param linktext - The link text, with or without a `#` subpath.
    * @param sourcePath - The path of the note the link is in.
    * @param newLeaf - Whether, and where, to open a new leaf.
-   * @param _openViewState - The view state to open with; ignored by the mock.
+   * @param openViewState - The state, ephemeral state, active flag and link group to open the file with.
    */
   public async openLinkText(
     linktext: string,
     sourcePath: string,
     // eslint-disable-next-line unicorn/prefer-options-parameter -- Mirrors Obsidian's own `openLinkText` signature (L1).
     newLeaf?: boolean | PaneTypeOriginal,
-    _openViewState?: OpenViewStateOriginal
+    openViewState?: OpenViewStateOriginal
   ): Promise<void> {
-    const file = this.app.metadataCache.getFirstLinkpathDest(linktext, sourcePath);
-    if (!file) {
-      return;
-    }
-
-    const leaf = this.getLeaf(newLeaf);
-    await leaf.openFile(file);
-    this.setActiveLeaf(leaf);
+    await this.getLeaf(newLeaf).openLinkText(linktext, sourcePath, openViewState);
   }
 
   /**

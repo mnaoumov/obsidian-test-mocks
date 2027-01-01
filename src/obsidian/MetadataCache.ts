@@ -18,6 +18,7 @@ import type { App } from './App.ts';
 import type { TFile } from './TFile.ts';
 import type { Vault } from './Vault.ts';
 
+import { isExternalFilePath } from '../internal/external-file-path.ts';
 import { splitFileName } from '../internal/file-name.ts';
 import { parseMarkdownContent } from '../internal/markdown-parser/markdown-parser.ts';
 import {
@@ -315,7 +316,7 @@ export class MetadataCache extends Events {
     if (sourceFile) {
       return [sourceFile];
     }
-    if (sourcePath.startsWith(EXTERNAL_FILE_PATH_PREFIX)) {
+    if (isExternalFilePath(sourcePath)) {
       return [];
     }
 
@@ -669,7 +670,6 @@ export class MetadataCache extends Events {
   }
 }
 
-const EXTERNAL_FILE_PATH_PREFIX = 'file:';
 const HASH_INITIAL = 5381;
 const HASH_MULTIPLIER = 33;
 const HASH_MODULUS = 2_147_483_647;

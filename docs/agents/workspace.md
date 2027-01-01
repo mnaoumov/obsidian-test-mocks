@@ -46,6 +46,21 @@
   own: it hands back the group's most recently active tab, without activating it, when that tab is still showing the
   empty view — so two `getLeaf('tab')` calls with nothing done in between answer with the same leaf.
 
+- **`openLinkText` is the leaf's, as in Obsidian** (2027-01-01, read in Obsidian 1.16.3's `app.js`).
+  `Workspace.openLinkText` is only `getLeaf(newLeaf).openLinkText(linktext, sourcePath, openViewState)`;
+  `WorkspaceLeaf.openLinkText`, which `obsidian-typings` declares, does the work.
+  - **The subpath is split off first.** Only the path part reaches `getFirstLinkpathDest`, and `#Heading` goes into
+    `eState.subpath`, its `#` included. The mock keeps it in `leaf.getEphemeralState()` and scrolls nowhere.
+  - **A link that matches no file CREATES the note**, through `FileManager.createNewNote`, and opens it with
+    `state.mode = 'source'`. The subpath is dropped there. On mobile, `focus` and `focusOnMobile` are set too when the
+    leaf is active and `eState.rename` is not set. A `file:` link or source creates nothing and shows a notice.
+  - **It never rejects.** An error, such as a bad file name, becomes a notice and a `console.error`.
+  - **It does not activate the leaf.** `getLeaf` does that, so a `'tab'` with `focusNewTab` off stays in the background.
+    A `'window'` leaf is not activated either: in the app the new window's own `focus` event does it, which the mock
+    does not model.
+  - **One departure kept on purpose:** Obsidian writes `mode`, `subpath` and the rest into the `openViewState` the
+    caller passed. The mock copies it, as `openFile` does.
+
 - **Every leaf carries Obsidian's tab header** (2026-09-24, `GO` in Obsidian 1.14.x's `app.js`). The constructor builds
   `tabHeaderEl` (`workspace-tab-header tappable`, draggable) holding one `workspace-tab-header-inner` div whose
   children are, in order, `tabHeaderInnerIconEl`, `tabHeaderInnerTitleEl`, `tabHeaderStatusContainerEl` and

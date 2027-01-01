@@ -5,6 +5,8 @@ import type {
 } from 'obsidian';
 
 import {
+  afterEach,
+  beforeEach,
   describe,
   expect,
   it,
@@ -21,6 +23,8 @@ import { UnknownView } from '../internal/views/unknown-view.ts';
 import { App } from './App.ts';
 import { ItemView } from './ItemView.ts';
 import { MarkdownView } from './MarkdownView.ts';
+import { Notice } from './Notice.ts';
+import { Platform } from './vars/Platform.ts';
 import { WorkspaceLeaf } from './WorkspaceLeaf.ts';
 
 const EXPECTED_SAVE_COUNT = 2;
@@ -662,6 +666,134 @@ describe('WorkspaceLeaf', () => {
       await leaf.openFile(ensureNonNullable(app.vault.getFileByPath('note.md')), { group: other.asOriginalType3__() });
 
       expect(leaf.group).toBe('shared');
+    });
+  });
+
+  describe('openLinkText()', () => {
+    it('should look up the path only and pass the subpath on as ephemeral state', async () => {
+      const app = App.createConfigured__({ files: { 'note.md': '# Heading' } });
+      const leaf = app.workspace.getLeaf(true);
+
+      await leaf.openLinkText('note#Heading', '');
+
+      expect(leaf.file__?.path).toBe('note.md');
+      expect(leaf.getEphemeralState()).toEqual({ subpath: '#Heading' });
+    });
+
+    it('should open the source note for a link that is only a subpath', async () => {
+      const app = App.createConfigured__({ files: { 'folder/source.md': '# Heading' } });
+      const leaf = app.workspace.getLeaf(true);
+
+      await leaf.openLinkText('#Heading', 'folder/source.md');
+
+      expect(leaf.file__?.path).toBe('folder/source.md');
+      expect(leaf.getEphemeralState()).toEqual({ subpath: '#Heading' });
+    });
+
+    it('should pass the view state on to openFile() without changing it', async () => {
+      const app = App.createConfigured__({ files: { 'note.md': '' } });
+      const leaf = app.workspace.getLeaf(true);
+      const openFile = vi.spyOn(leaf, 'openFile');
+      // eslint-disable-next-line unicorn/name-replacements -- `eState` is Obsidian's own spelling on `OpenViewState`.
+      const openViewState = { active: false, eState: { line: 3 }, state: { mode: 'preview' } };
+
+      await leaf.openLinkText('note#Heading', '', openViewState);
+
+      expect(openFile).toHaveBeenCalledExactlyOnceWith(app.vault.getFileByPath('note.md'), {
+        active: false,
+        // eslint-disable-next-line unicorn/name-replacements -- `eState` is Obsidian's own spelling on `OpenViewState`.
+        eState: { line: 3, subpath: '#Heading' },
+        state: { mode: 'preview' }
+      });
+      // eslint-disable-next-line unicorn/name-replacements -- `eState` is Obsidian's own spelling on `OpenViewState`.
+      expect(openViewState).toEqual({ active: false, eState: { line: 3 }, state: { mode: 'preview' } });
+    });
+
+    it('should create a missing note beside the source and open it in source mode, without the subpath', async () => {
+      const app = App.createConfigured__({ files: { 'folder/source.md': '' } });
+      const leaf = app.workspace.getLeaf(true);
+      const openFile = vi.spyOn(leaf, 'openFile');
+
+      await leaf.openLinkText('missing#Heading', 'folder/source.md', { state: { mode: 'preview' } });
+
+      // eslint-disable-next-line unicorn/name-replacements -- `eState` is Obsidian's own spelling on `OpenViewState`.
+      expect(openFile).toHaveBeenCalledExactlyOnceWith(app.vault.getFileByPath('folder/missing.md'), { eState: {}, state: { mode: 'source' } });
+      expect(leaf.file__?.path).toBe('folder/missing.md');
+    });
+
+    describe('on mobile', () => {
+      beforeEach(() => {
+        Platform.isMobile = true;
+      });
+
+      afterEach(() => {
+        Platform.isMobile = false;
+      });
+
+      it('should ask for the focus in a new note of the active leaf', async () => {
+        const leaf = App.createConfigured__().workspace.getLeaf(true);
+
+        await leaf.openLinkText('missing', '');
+
+        expect(leaf.getEphemeralState()).toEqual({ focus: true, focusOnMobile: true });
+      });
+
+      it('should keep a focus the caller set', async () => {
+        const leaf = App.createConfigured__().workspace.getLeaf(true);
+
+        // eslint-disable-next-line unicorn/name-replacements -- `eState` is Obsidian's own spelling on `OpenViewState`.
+        await leaf.openLinkText('missing', '', { eState: { focus: false, focusOnMobile: false } });
+
+        expect(leaf.getEphemeralState()).toEqual({ focus: false, focusOnMobile: false });
+      });
+
+      it('should not ask for the focus when the note is to be renamed', async () => {
+        const leaf = App.createConfigured__().workspace.getLeaf(true);
+
+        // eslint-disable-next-line unicorn/name-replacements -- `eState` is Obsidian's own spelling on `OpenViewState`.
+        await leaf.openLinkText('missing', '', { eState: { rename: 'all' } });
+
+        expect(leaf.getEphemeralState()).toEqual({ rename: 'all' });
+      });
+
+      it('should not ask for the focus in a leaf that does not become active', async () => {
+        const leaf = App.createConfigured__().workspace.getLeaf(true);
+
+        await leaf.openLinkText('missing', '', { active: false });
+
+        expect(leaf.getEphemeralState()).toEqual({});
+      });
+    });
+
+    it.each([
+      ['file:///outside.md', ''],
+      ['missing', 'file:///outside.md']
+    ])('should show a notice and create nothing for the link %s in "%s"', async (linktext, sourcePath) => {
+      const app = App.createConfigured__();
+      const leaf = app.workspace.getLeaf(true);
+      const createNotice = vi.spyOn(Notice, 'create__');
+
+      await leaf.openLinkText(linktext, sourcePath);
+
+      expect(createNotice).toHaveBeenCalledExactlyOnceWith(`The file or folder “${linktext}” does not exist.`);
+      expect(app.vault.getFiles()).toEqual([]);
+      expect(leaf.view).toBe(leaf._empty);
+      createNotice.mockRestore();
+    });
+
+    it('should show a notice and log when the note cannot be created', async () => {
+      const app = App.createConfigured__();
+      const leaf = app.workspace.getLeaf(true);
+      const createNotice = vi.spyOn(Notice, 'create__');
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(noop);
+
+      await leaf.openLinkText('a:b', '');
+
+      expect(createNotice).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('File name cannot contain any of these characters'));
+      expect(consoleError).toHaveBeenCalledExactlyOnceWith(expect.any(Error));
+      expect(leaf.view).toBe(leaf._empty);
+      consoleError.mockRestore();
+      createNotice.mockRestore();
     });
   });
 
